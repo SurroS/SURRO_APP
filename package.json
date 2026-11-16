@@ -1,7 +1,7 @@
 {
   "name": "surro",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
@@ -9,14 +9,18 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "build:dev:android": "powershell -ExecutionPolicy Bypass -File scripts/eas-build.ps1 -Profile development -Platform android",
-    "build:dev:ios": "powershell -ExecutionPolicy Bypass -File scripts/eas-build.ps1 -Profile development -Platform ios",
-    "build:preview:android": "powershell -ExecutionPolicy Bypass -File scripts/eas-build.ps1 -Profile preview -Platform android",
-    "build:preview:ios": "powershell -ExecutionPolicy Bypass -File scripts/eas-build.ps1 -Profile preview -Platform ios",
-    "build:prod:android": "powershell -ExecutionPolicy Bypass -File scripts/eas-build.ps1 -Profile production -Platform android",
-    "build:prod:ios": "powershell -ExecutionPolicy Bypass -File scripts/eas-build.ps1 -Profile production -Platform ios",
-    "submit:android": "eas submit --platform android --profile production --non-interactive",
-    "submit:ios": "eas submit --platform ios --profile production --non-interactive"
+    "build:dev:android": "node scripts/run-eas.mjs build --profile development --platform android",
+    "build:dev:ios": "node scripts/run-eas.mjs build --profile development --platform ios",
+    "build:staging:android": "node scripts/run-eas.mjs build --profile staging --platform android --auto-submit",
+    "build:staging:ios": "node scripts/run-eas.mjs build --profile staging --platform ios --auto-submit",
+    "build:prod:android": "node scripts/run-eas.mjs build --profile production --platform android --auto-submit",
+    "build:prod:ios": "node scripts/run-eas.mjs build --profile production --platform ios --auto-submit",
+    "submit:staging:android": "node scripts/run-eas.mjs submit --platform android --profile staging",
+    "submit:staging:ios": "node scripts/run-eas.mjs submit --platform ios --profile staging",
+    "submit:prod:android": "node scripts/run-eas.mjs submit --platform android --profile production",
+    "submit:prod:ios": "node scripts/run-eas.mjs submit --platform ios --profile production",
+    "submit:android": "node scripts/run-eas.mjs submit --platform android --profile production",
+    "submit:ios": "node scripts/run-eas.mjs submit --platform ios --profile production"
   },
   "dependencies": {
     "@expo/metro-runtime": "^6.1.2",
@@ -63,6 +67,7 @@
     "expo-status-bar": "~3.0.8",
     "expo-symbols": "~1.0.7",
     "expo-system-ui": "~6.0.7",
+    "expo-updates": "~29.0.20",
     "expo-web-browser": "~15.0.7",
     "install": "^0.13.0",
     "patch-package": "^8.0.1",

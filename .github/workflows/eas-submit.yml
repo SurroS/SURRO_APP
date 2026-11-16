@@ -1,0 +1,49 @@
+name: EAS Build & Submit (single-branch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile to run
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  build-and-submit:
+    runs-on: ubuntu-latest
+    # Single-branch: workflow runs on the selected branch; APP_ENV is derived from profile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Set APP_ENV from profile
+        run: |
+          echo "APP_ENV=${{ inputs.profile }}" >> $GITHUB_ENV
+          echo "EXPO_PUBLIC_APP_ENV=${{ inputs.profile }}" >> $GITHUB_ENV
+          echo "Set APP_ENV=${{ inputs.profile }}"
+
+      - name: Build & Submit
+        run: eas build --profile ${{ inputs.profile }} --platform all --auto-submit --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_ENV: ${{ inputs.profile }}
+          EXPO_PUBLIC_APP_ENV: ${{ inputs.profile }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://surroserver-production.up.railway.app/api/v1' }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

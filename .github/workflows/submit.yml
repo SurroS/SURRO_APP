@@ -1,24 +1,18 @@
 name: Build & Submit to Stores
 
+# Single-branch workflow — select staging or production via workflow_dispatch.
+# Legacy filename kept for compatibility; canonical workflow is eas-submit.yml.
 on:
   workflow_dispatch:
     inputs:
-      platform:
-        description: Platform to build and submit
+      profile:
+        description: EAS build profile to run
         required: true
-        default: both
+        default: staging
         type: choice
         options:
-          - android
-          - ios
-          - both
-  push:
-    tags:
-      - "v*"
-
-env:
-  EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://surroserver-production.up.railway.app/api/v1' }}
-  APP_ENV: production
+          - staging
+          - production
 
 jobs:
   build-and-submit:
@@ -38,14 +32,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Build & Submit Android
-        if: inputs.platform == 'android' || inputs.platform == 'both'
-        run: eas build --platform android --profile production --auto-submit --non-interactive
+      - name: Set APP_ENV from profile
+        run: |
+          echo "APP_ENV=${{ inputs.profile }}" >> $GITHUB_ENV
+          echo "EXPO_PUBLIC_APP_ENV=${{ inputs.profile }}" >> $GITHUB_ENV
+          echo "Set APP_ENV=${{ inputs.profile }}"
 
-      - name: Build & Submit iOS
-        if: inputs.platform == 'ios' || inputs.platform == 'both'
-        run: eas build --platform ios --profile production --auto-submit --non-interactive
+      - name: Build & Submit
+        run: eas build --profile ${{ inputs.profile }} --platform all --auto-submit --non-interactive
         env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_ENV: ${{ inputs.profile }}
+          EXPO_PUBLIC_APP_ENV: ${{ inputs.profile }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://surroserver-production.up.railway.app/api/v1' }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

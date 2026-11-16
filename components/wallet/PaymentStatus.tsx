@@ -1,128 +1,38 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, View } from "react-native";
+import React from "react";
+import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { Text, YStack } from "tamagui";
+import { Button, Text, YStack } from "tamagui";
 import colors from "@/hooks/colors";
 
 interface PaymentStatusScreenProps {
   onDone: () => void;
 }
 
-const PaymentStatusScreen: React.FC<PaymentStatusScreenProps> = ({
+export default function PaymentStatusScreen({
   onDone,
-}) => {
-  const [status, setStatus] = useState<"processing" | "success">("processing");
-  const spinValue = useRef(new Animated.Value(0)).current;
-  const animationRef = useRef<Animated.CompositeAnimation | null>(null);
-
-  // Create interpolation for spinner rotation
-  const spin = spinValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0deg", "360deg"],
-  });
-
-  // Start the spinning animation
-  const startSpinning = () => {
-    spinValue.setValue(0);
-    animationRef.current = Animated.loop(
-      Animated.timing(spinValue, {
-        toValue: 1,
-        duration: 1500,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    animationRef.current.start();
-  };
-
-  // Stop the animation safely
-  const stopSpinning = () => {
-    if (animationRef.current) {
-      animationRef.current.stop();
-    }
-  };
-
-  useEffect(() => {
-    if (status === "processing") {
-      startSpinning();
-    } else {
-      stopSpinning();
-    }
-
-    const timer = setTimeout(() => {
-      setStatus("success");
-      setTimeout(() => {
-        onDone();
-      }, 500);
-    }, 3000);
-
-    return () => {
-      stopSpinning();
-      clearTimeout(timer);
-    };
-  }, [status, onDone]);
-
-  const isProcessing = status === "processing";
-
+}: PaymentStatusScreenProps) {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
-      <YStack
-        width="100%"
-        paddingHorizontal={20}
-        paddingTop={30}
-        marginBottom={40}
-        alignItems="center"
-      >
-        <Text fontSize={18} fontWeight="600" color="#000000">
-          Payment Processing
+    <SafeAreaView style={styles.container}>
+      <YStack flex={1} alignItems="center" justifyContent="center" padding={24}>
+        <YStack style={styles.iconContainer}>
+          <Ionicons name="checkmark" size={40} color={colors.white} />
+        </YStack>
+        <Text style={styles.title}>Payment Settled</Text>
+        <Text style={styles.message}>
+          Your payment is confirmed and your wallet has been refreshed.
         </Text>
-      </YStack>
-
-      <YStack alignItems="center" paddingHorizontal={20}>
-        {isProcessing ? (
-          <>
-            <Animated.View
-              style={[
-                statusStyles.spinnerContainer,
-                { transform: [{ rotate: spin }] },
-              ]}
-            />
-            <Text style={statusStyles.message}>
-              Please wait while we process your payment
-            </Text>
-          </>
-        ) : (
-          <>
-            <View style={statusStyles.successIconContainer}>
-              <Ionicons name="checkmark" size={40} color={colors.white} />
-            </View>
-            <Text style={statusStyles.title}>Payment Successful</Text>
-            <Text style={statusStyles.message}>
-              Your wallet has been topped up successfully. We’ve sent your
-              receipt to your email.
-            </Text>
-          </>
-        )}
+        <Button style={styles.button} onPress={onDone}>
+          <Text style={styles.buttonText}>Continue to wallet</Text>
+        </Button>
       </YStack>
     </SafeAreaView>
   );
-};
+}
 
-const statusStyles = StyleSheet.create({
-  spinnerContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 6,
-    borderColor: "rgba(14, 14, 85, 0.1)",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 30,
-    borderTopColor: colors.ACTION_NAVY_BLUE,
-    borderLeftColor: colors.ACTION_NAVY_BLUE,
-  },
-  successIconContainer: {
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  iconContainer: {
     width: 80,
     height: 80,
     borderRadius: 40,
@@ -142,8 +52,13 @@ const statusStyles = StyleSheet.create({
     lineHeight: 24,
     color: colors.secondaryGray,
     textAlign: "center",
-    paddingHorizontal: 40,
+    marginBottom: 30,
   },
+  button: {
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  buttonText: { color: colors.white, fontWeight: "700", fontSize: 16 },
 });
-
-export default PaymentStatusScreen;

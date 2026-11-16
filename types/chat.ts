@@ -41,7 +41,7 @@ export interface Message {
 }
 
 export interface CreateConversationRequest {
-  partnerId: string;
+  otherUserId: string;
 }
 
 export interface SendMessageRequest {

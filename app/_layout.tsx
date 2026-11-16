@@ -20,19 +20,23 @@ import { getAllCountries } from "@/utils/countries";
 import { bootstrapApp } from "@/services/appBootstrapper";
 import SessionGate from "@/components/SessionGate";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import { activateAccountSession } from "@/services/accountSession";
 
 export default function RootLayout() {
   useAppActivity();
   usePushNotifications();
-
+  useRealtimeSync();
   const loadNotificationPrefs = useNotificationPreferences((s) => s.load);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const userId = useAuthStore((s) => s.user?.id);
 
   useEffect(() => {
     initSystemNotifications();
     checkInactivity();
     getAllCountries(); // preload countries cache for filter modal
-    if (isAuthenticated) {
+    if (isAuthenticated && userId) {
+      activateAccountSession(userId);
       loadNotificationPrefs();
       bootstrapApp();
     }
@@ -43,7 +47,7 @@ export default function RootLayout() {
         NavigationBar.setButtonStyleAsync("dark");
       } catch (_) { console.warn("Failed to set nav bar style"); }
     }
-  }, [isAuthenticated, loadNotificationPrefs, initSystemNotifications, checkInactivity, getAllCountries]);
+  }, [isAuthenticated, userId, loadNotificationPrefs, initSystemNotifications, checkInactivity, getAllCountries]);
 
   const colorScheme = useColorScheme();
   const [loaded] = useFonts({

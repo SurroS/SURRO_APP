@@ -15,7 +15,7 @@ export interface SubscriptionPlan {
   id: string;
   name: string;
   description: string;
-  role: "AGENT" | "PARENT";
+  role: "AGENT" | "INTENDED_PARENT" | "PARENT";
   interval: "MONTHLY" | "YEARLY";
   intervalCount: number;
   isActive: boolean;

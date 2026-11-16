@@ -7,23 +7,18 @@ import { Toast } from "toastify-react-native";
 import { ToastType } from "toastify-react-native/utils/interfaces";
 import colors from "@/hooks/colors";
 import { useTypedRouter } from "@/hooks/payment/useTypedRouter";
-import { initiatePaymentFrontend } from "@/services/paymentApi";
-import { PaymentGateway, PaymentMode } from "@/types/payment";
+import {
+  initiatePaymentFrontend,
+  type PaymentGatewayId,
+} from "@/services/paymentApi";
+import { savePaymentSession } from "@/services/paymentSession";
+import { PaymentMode } from "@/types/payment";
 import { useAuth } from "@/hooks/useAuth";
 
 interface PaymentInitPayload {
   amount: number;
-  gateway: PaymentGateway | "AUTO";
-  channel: PaymentMode | "card";
-}
-
-interface PaymentInitResponse {
-  success: boolean;
-  data: {
-    authorization_url: string;
-    reference: string;
-    gateway: string;
-  };
+  gateway: PaymentGatewayId;
+  channel: PaymentMode;
 }
 
 export default function PaymentEntryScreen() {
@@ -31,9 +26,9 @@ export default function PaymentEntryScreen() {
   const params = useLocalSearchParams<Record<string, string>>();
   const { token } = useAuth();
 
-  const gateway: PaymentGateway | "AUTO" =
-    (params.gateway?.toLocaleUpperCase() as PaymentGateway) || "AUTO";
-  const mode: PaymentMode | "card" = (params.mode as PaymentMode) || "card";
+  const gateway: PaymentGatewayId =
+    params.gateway?.toUpperCase() === "STRIPE" ? "STRIPE" : "PAYSTACK";
+  const mode: PaymentMode = (params.mode as PaymentMode) || "card";
 
   const [amount, setAmount] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -54,19 +49,29 @@ export default function PaymentEntryScreen() {
     try {
       const payload: PaymentInitPayload = {
         amount: numericAmount,
-        gateway: "AUTO",
+        gateway,
         channel: mode,
       };
 
       const response = await initiatePaymentFrontend(payload, token);
 
-      const authorizationUrl = response?.data?.authorization_url || response?.authorization_url;
-      const reference = response?.data?.reference || response?.reference;
+      const initData = (response as any)?.data ?? response;
+      const authorizationUrl = initData?.authorization_url;
+      const reference = initData?.reference;
 
-      if (!authorizationUrl) {
-        console.error("[PaymentEntry] Missing authorization_url in response");
+      if (!authorizationUrl || !reference) {
+        console.error("[PaymentEntry] Missing authorization_url/reference in response");
         throw new Error("Invalid payment initialization response.");
       }
+
+      // Persist the initiated transaction so the webview can only verify this
+      // exact reference against the gateway that created it.
+      await savePaymentSession({
+        reference,
+        gateway,
+        amount: numericAmount,
+        createdAt: new Date().toISOString(),
+      });
 
       pushWebViewScreen(authorizationUrl, gateway, mode, reference);
     } catch (err: any) {

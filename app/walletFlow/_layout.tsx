@@ -16,6 +16,7 @@ export default function WalletFlowLayout() {
       <Stack.Screen name="paymentWebView" />
       <Stack.Screen name="paymentSuccess" />
       <Stack.Screen name="paymentFailed" />
+      <Stack.Screen name="paymentPending" />
       <Stack.Screen name="addBankAccount" />
       <Stack.Screen name="withdrawal" />
     </Stack>

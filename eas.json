@@ -16,20 +16,25 @@
         "GOOGLE_WEB_CLIENT_ID": "321354387399-8mh3tsrl9ji8a6164si406unp6uilq52.apps.googleusercontent.com"
       }
     },
-    "preview": {
-      "distribution": "internal",
+    "staging": {
+      "autoIncrement": true,
+      "channel": "staging",
+      "distribution": "store",
       "android": {
-        "buildType": "apk"
+        "buildType": "app-bundle"
       },
       "env": {
+        "APP_ENV": "staging",
+        "EXPO_PUBLIC_APP_ENV": "staging",
         "EXPO_PUBLIC_API_URL": "https://surroserver-production.up.railway.app/api/v1",
         "GOOGLE_IOS_CLIENT_ID": "321354387399-u4qsn500nvnj8738hnr3imnpp7rkg7t4.apps.googleusercontent.com",
-        "GOOGLE_WEB_CLIENT_ID": "321354387399-8mh3tsrl9ji8a6164si406unp6uilq52.apps.googleusercontent.com",
-        "APP_ENV": "preview"
+        "GOOGLE_WEB_CLIENT_ID": "321354387399-8mh3tsrl9ji8a6164si406unp6uilq52.apps.googleusercontent.com"
       }
     },
     "production": {
       "autoIncrement": true,
+      "channel": "production",
+      "distribution": "store",
       "android": {
         "buildType": "app-bundle"
       },
@@ -43,9 +48,22 @@
     }
   },
   "submit": {
+    "staging": {
+      "android": {
+        "serviceAccountKeyPath": "./surro-staging-c78b5c9e0d43.json",
+        "track": "internal",
+        "releaseStatus": "completed"
+      },
+      "ios": {
+        "language": "en-US",
+        "appleId": "@env-var APPLE_ID",
+        "ascAppId": "@env-var ASC_APP_ID",
+        "appleTeamId": "@env-var APPLE_TEAM_ID"
+      }
+    },
     "production": {
       "android": {
-        "serviceAccountKeyPath": "./surro-app-473400-063ee393c442.json",
+        "serviceAccountKeyPath": "./surro-app-473400-e53e34e7ed3a.json",
         "track": "internal",
         "releaseStatus": "completed"
       },

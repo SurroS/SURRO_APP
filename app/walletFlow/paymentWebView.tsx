@@ -1,26 +1,65 @@
-import React, { useState, useRef } from "react";
-import { StyleSheet, ActivityIndicator} from "react-native";
+import React, { useState, useRef, useEffect } from "react";
+import { StyleSheet, ActivityIndicator } from "react-native";
 import { WebView } from "react-native-webview";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { YStack, Text } from "tamagui";
 import colors from "@/hooks/colors";
-import { PaymentGateway, PaymentMode } from "@/types/payment";
-import { verifyPayment } from "@/services/paymentApi";
+import { PaymentMode } from "@/types/payment";
+import {
+  getPaymentSettlementState,
+  verifyPayment,
+  type PaymentGatewayId,
+} from "@/services/paymentApi";
+import {
+  clearPaymentSession,
+  isAllowedCallbackUrl,
+  loadPaymentSession,
+  type PaymentSession,
+} from "@/services/paymentSession";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { useWalletStore } from "@/store/wallet/walletStore";
 
 export default function PaymentWebViewScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<Record<string, string>>();
 
   const paymentUrl = params.paymentUrl;
-  const gateway = params.gateway as PaymentGateway;
   const mode = params.mode as PaymentMode;
   const reference = params.reference;
+  const routeGateway: PaymentGatewayId =
+    params.gateway?.toUpperCase() === "STRIPE" ? "STRIPE" : "PAYSTACK";
 
   const [loading, setLoading] = useState(true);
   const [verifying, setVerifying] = useState(false);
+  const [session, setSession] = useState<PaymentSession | null>(null);
   const verifiedRef = useRef(false);
+
+  // Restore the initiated transaction (gateway + reference) persisted by the
+  // payment entry screen. Verification must target this session, not whatever
+  // reference the webview happens to navigate to.
+  useEffect(() => {
+    let active = true;
+    loadPaymentSession().then((stored) => {
+      if (active && stored) setSession(stored);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const sessionMatchesRoute = session?.reference === reference;
+  const expectedReference = sessionMatchesRoute ? session.reference : reference;
+  const activeGateway = sessionMatchesRoute ? session.gateway : routeGateway;
+
+  const showPending = () => {
+    router.replace({
+      pathname: "/walletFlow/paymentPending",
+      params: {
+        reference: expectedReference ?? "",
+        gateway: activeGateway,
+      },
+    });
+  };
 
   if (!paymentUrl) {
     return (
@@ -32,25 +71,92 @@ export default function PaymentWebViewScreen() {
 
   const handleNavChange = (navState: any) => {
     const { url } = navState;
-    if (url.includes("reference=") && !verifiedRef.current) {
+    if (!url || verifiedRef.current) return;
+
+    const callbackFailed =
+      /payment-failure|[?&](?:status|status_message)=(?:failed|failure|cancelled|canceled)(?:&|$)/i.test(
+        url,
+      );
+    if (callbackFailed && isAllowedCallbackUrl(url)) {
+      verifiedRef.current = true;
+      void clearPaymentSession();
+      router.replace("/walletFlow/paymentFailed");
+      return;
+    }
+
+    const refMatch = url.match(/[?&]reference=([^&#]+)/);
+
+    if (refMatch) {
+      // Reject callbacks from origins we do not control.
+      if (!isAllowedCallbackUrl(url)) {
+        console.warn(
+          "[PaymentWebView] Ignoring callback from untrusted origin:",
+          url,
+        );
+        return;
+      }
+
+      let extractedRef: string;
+      try {
+        extractedRef = decodeURIComponent(refMatch[1]);
+      } catch {
+        console.warn("[PaymentWebView] Ignoring malformed callback reference");
+        return;
+      }
+
+      if (!expectedReference) {
+        console.warn(
+          "[PaymentWebView] No initiated reference to verify against",
+        );
+        return;
+      }
+
+      // A callback may only complete the payment it was initiated for.
+      if (extractedRef !== expectedReference) {
+        console.warn(
+          "[PaymentWebView] Callback reference does not match initiated payment",
+        );
+        return;
+      }
+
       verifiedRef.current = true;
       setVerifying(true);
 
-      const refMatch = url.match(/[?&]reference=([^&]+)/);
-      const extractedRef = refMatch ? decodeURIComponent(refMatch[1]) : reference;
+      verifyPayment(expectedReference, activeGateway)
+        .then(async (response) => {
+          const settlement = getPaymentSettlementState(response);
+          if (settlement === "FAILED") {
+            await clearPaymentSession();
+            router.replace("/walletFlow/paymentFailed");
+            return;
+          }
 
-      verifyPayment(extractedRef)
-        .then((res) => {
-          setVerifying(false);
-          router.replace("/walletFlow/paymentSuccess");
+          if (settlement !== "SETTLED") {
+            await clearPaymentSession();
+            showPending();
+            return;
+          }
+
+          // Refresh authoritative wallet state before presenting success.
+          const walletRefreshed = await useWalletStore.getState().fetchWallet();
+          await clearPaymentSession();
+          if (walletRefreshed) {
+            router.replace("/walletFlow/paymentSuccess");
+          } else {
+            showPending();
+          }
         })
-        .catch((err) => {
-          console.error("[PaymentWebView] Verification failed:", err?.response?.data || err?.message || err);
-          setVerifying(false);
-          router.replace("/walletFlow/paymentFailed");
-        });
-    } else if (url.includes("payment-failure") && !verifiedRef.current) {
-      router.replace("/walletFlow/paymentFailed");
+        .catch(async (err) => {
+          console.error(
+            "[PaymentWebView] Verification failed:",
+            err?.message || err,
+          );
+          // A network/API error is ambiguous: the provider may have settled
+          // while the response was lost. Do not report it as a failed payment.
+          await clearPaymentSession();
+          showPending();
+        })
+        .finally(() => setVerifying(false));
     }
   };
 
@@ -58,7 +164,7 @@ export default function PaymentWebViewScreen() {
     <SafeAreaView style={styles.container}>
       <YStack padding="$4" paddingBottom="$2">
         <Text style={styles.header}>
-          {gateway?.toUpperCase() ?? "N/A"} - {mode?.toUpperCase() ?? "N/A"}
+          {activeGateway.toUpperCase()} - {mode?.toUpperCase() ?? "N/A"}
         </Text>
       </YStack>
 

@@ -6,6 +6,10 @@ import {
   markNotificationRead as apiMarkRead,
   deleteNotification as apiDeleteNotification,
 } from "@/services/notificationApi";
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 
 const generateId = () =>
   `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -18,6 +22,7 @@ const mapBackendNotification = (n: BackendNotification): AppNotification => ({
   source: "SYSTEM" as const,
   read: n.isRead,
   createdAt: new Date(n.createdAt).getTime(),
+  data: n.data ?? null,
 });
 
 type NotificationStore = {
@@ -61,19 +66,27 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
   },
 
   fetchNotifications: async () => {
+    const session = captureAccountSession();
+    if (!session) return;
     set({ isLoadingNotifications: true });
     try {
       const backend = await getNotifications();
+      if (!isAccountSessionCurrent(session)) return;
       const mapped = Array.isArray(backend) ? backend.map(mapBackendNotification) : [];
       set({ notifications: mapped, isLoadingNotifications: false });
     } catch (err) {
-      set({ isLoadingNotifications: false });
+      if (isAccountSessionCurrent(session)) {
+        set({ isLoadingNotifications: false });
+      }
     }
   },
 
   markRead: async (id) => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       await apiMarkRead(id);
+      if (!isAccountSessionCurrent(session)) return;
       set((state) => ({
         notifications: state.notifications.map((n) =>
           n.id === id ? { ...n, read: true } : n

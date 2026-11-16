@@ -17,10 +17,17 @@ export default function PaymentFailedScreen() {
         </YStack>
         <Text style={styles.title}>Payment Failed</Text>
         <Text style={styles.message}>
-          We were unable to process your payment. Please try again.
+          The payment provider reported that this payment was not completed. You
+          can try again or return to your wallet.
         </Text>
         <Button
           style={styles.button}
+          onPress={() => router.replace("/walletFlow/paymentMethod")}
+        >
+          <Text style={styles.buttonText}>Try again</Text>
+        </Button>
+        <Button
+          style={styles.secondaryButton}
           onPress={() => router.replace("/walletFlow")}
         >
           <Text style={styles.buttonText}>Back to Wallet</Text>
@@ -57,6 +64,13 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  secondaryButton: {
+    backgroundColor: colors.HEADER_ICON_GRAY,
     borderRadius: 12,
     paddingHorizontal: 24,
     paddingVertical: 12,

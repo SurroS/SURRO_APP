@@ -39,6 +39,21 @@ const NotificationsScreen = () => {
         : selectNotification(n.id);
     } else {
       markRead(n.id);
+      if (
+        (n.data?.kind === "support" || n.data?.kind === "chat") &&
+        n.data.conversationId
+      ) {
+        const isSupport = n.data.kind === "support";
+        router.push({
+          pathname: "/(tabs)/chat/conversation",
+          params: {
+            conversationId: n.data.conversationId,
+            otherName: isSupport ? "Surro Support" : n.title,
+            otherRole: isSupport ? "ADMIN" : "",
+          },
+        });
+        return;
+      }
       setViewingNotification(n);
     }
   };

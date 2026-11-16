@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import Entypo from "@expo/vector-icons/Entypo";
 import Feather from "@expo/vector-icons/Feather";
 import colors from "@/hooks/colors";
+import { Toast } from "toastify-react-native";
 import { getSubscriptionPricing, activateSubscription } from "@/services/subscriptionApi";
 import type { SubscriptionPlan } from "@/types/subscription";
 import { useWalletStore } from "@/store/wallet/walletStore";
@@ -52,7 +53,7 @@ export default function SubscriptionScreen() {
       setSuccess(true);
       if (user?.id) fetchBalance(user.id);
     } catch (err: any) {
-      console.error("[SubscriptionScreen] Activation failed:", err?.message);
+      Toast.show({ text1: "Subscription failed", text2: err?.message ?? "Please try again.", type: "error" });
     } finally {
       setActivating(false);
     }
@@ -111,14 +112,14 @@ export default function SubscriptionScreen() {
                 const isYearly = plan.interval === "YEARLY";
                 const isSelected = selectedPlanId === plan.id;
                 const monthlyBreakdown = isYearly && plan.intervalCount > 0 && planPrice != null
-                  ? `${planSymbol}${Math.round(planPrice / plan.intervalCount).toLocaleString()}/month`
+                  ? `${planSymbol}${Math.round(planPrice / (12 * plan.intervalCount)).toLocaleString()}/month`
                   : null;
 
                 let savingsPct: number | null = null;
                 if (isYearly && monthlyPlan) {
                   const mp = monthlyPlan.regions?.[0]?.price;
                   if (mp && mp > 0) {
-                    savingsPct = Math.round((1 - (planPrice ?? 0) / (mp * plan.intervalCount)) * 100);
+                    savingsPct = Math.round((1 - (planPrice ?? 0) / (mp * 12 * plan.intervalCount)) * 100);
                   }
                 }
 

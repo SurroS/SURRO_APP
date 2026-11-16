@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { getNotificationPreferences } from "@/services/notificationApi";
 import { NotificationPreferences } from "@/services/notificationApi";
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 
 interface NotificationPreferencesState {
   preferences: NotificationPreferences | null;
@@ -12,11 +16,14 @@ export const useNotificationPreferences = create<NotificationPreferencesState>((
   preferences: null,
   loaded: false,
   load: async () => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       const prefs = await getNotificationPreferences();
+      if (!isAccountSessionCurrent(session)) return;
       set({ preferences: prefs, loaded: true });
     } catch {
-      set({ loaded: true });
+      if (isAccountSessionCurrent(session)) set({ loaded: true });
     }
   },
 }));

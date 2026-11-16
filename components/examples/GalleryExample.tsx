@@ -105,6 +105,7 @@ export const GalleryExample = () => {
     };
 
     return (
+        <>
         <YStack padding="$4" gap="$3">
             <Text fontSize="$6" fontWeight="bold">Gallery Management</Text>
 
@@ -205,5 +206,6 @@ export const GalleryExample = () => {
             buttons={alertConfig.buttons}
             onClose={() => setAlertVisible(false)}
         />
+        </>
     );
 };

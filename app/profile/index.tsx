@@ -149,16 +149,25 @@ export default function EditBioView() {
   // -------------------------------
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (isLoggingOut) return;
     setIsLoggingOut(true);
-    logout();
-    Toast.show({
-      text1: "Logged out successfully",
-      type: "customSuccess" as ToastType,
-      text2: "You have been logged out",
-    });
-    setTimeout(() => router.replace("/(auth)/login"), 500);
+    try {
+      await logout();
+      Toast.show({
+        text1: "Logged out successfully",
+        type: "customSuccess" as ToastType,
+        text2: "You have been logged out",
+      });
+      router.replace("/(auth)/login");
+    } catch {
+      setIsLoggingOut(false);
+      Toast.show({
+        text1: "Logout failed",
+        type: "customError" as ToastType,
+        text2: "Please try again.",
+      });
+    }
   };
 
   const [isDeactivating, setIsDeactivating] = useState(false);

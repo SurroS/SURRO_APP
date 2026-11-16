@@ -4,6 +4,7 @@ import Storage from "@/store/middleware/persist";
 import { createAuthSlice } from "./actions";
 import { AuthStore } from "./types";
 import { AuthState, User } from "@/types/auth";
+import { activateAccountSession } from "@/services/accountSession";
 
 const initialState: AuthState = {
   user: null,
@@ -47,12 +48,10 @@ export const useAuthStore = create<FullAuthStore>()(
 
       // Role selection
       selectedRole: null,
+      // Onboarding-only choice. Never mutates user.role: the server-authenticated
+      // role is authoritative (M28). Auth success syncs selection FROM user.role.
       setSelectedRole: (role: any) => {
         set({ selectedRole: role });
-        const user = get().user;
-        if (user) {
-          set({ user: { ...user, role } });
-        }
       },
 
       // Onboarding
@@ -82,9 +81,14 @@ export const useAuthStore = create<FullAuthStore>()(
         hasSeenOnboarding: state.hasSeenOnboarding,
       }),
       onRehydrateStorage: () => {
-                return (state, error) => {
+        return (state, error) => {
           if (error) console.error("❌ Rehydration failed:", error);
-          else state?.setHasHydrated(true);
+          else {
+            if (state?.isAuthenticated && state.user?.id) {
+              activateAccountSession(state.user.id);
+            }
+            state?.setHasHydrated(true);
+          }
         };
       },
     },

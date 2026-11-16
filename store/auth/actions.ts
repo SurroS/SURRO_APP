@@ -13,6 +13,14 @@ import {
   User,
 } from "@/types/auth";
 import { secureDelete, secureSet } from "@/utils/storage";
+import {
+  activateAccountSession,
+  getActiveAccountId,
+  invalidateAccountSession,
+  registerAccountCleanup,
+  waitForAccountCleanup,
+} from "@/services/accountSession";
+import { disconnectSocket } from "@/lib/socket";
 import { router } from "expo-router";
 import { StateCreator } from "zustand";
 import { AuthStore } from "./types";
@@ -41,6 +49,16 @@ const DEV_AUTH_USER: User = {
     balance: 0,
     currency: "NGN",
   },
+};
+
+const clearStaleAccountData = async () => {
+  const cleanup = import("@/services/accountCleanup")
+    .then(({ clearAccountState }) => clearAccountState())
+    .catch((error) => {
+      console.error("Failed to clear stale account data:", error);
+    });
+  registerAccountCleanup(cleanup);
+  await cleanup;
 };
 
 export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
@@ -77,6 +95,15 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
         throw new Error("Authentication response missing user data");
       }
 
+      const previousUserId = get().user?.id;
+      if (previousUserId && previousUserId !== user.id) {
+        await get().logout();
+      } else if (!previousUserId) {
+        await clearStaleAccountData();
+      }
+      await waitForAccountCleanup();
+      activateAccountSession(user.id);
+
       set({
         user,
         userId: user.id || "",
@@ -85,7 +112,9 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
         isLoading: false,
         requiresOtp: false,
         error: null,
-      });
+        // Keep onboarding selection in sync FROM the authoritative server role (M28).
+        ...((user as any)?.role ? { selectedRole: (user as any).role } : {}),
+      } as any);
 
       if (accessToken && typeof accessToken === "string") {
         await secureSet("auth_token", accessToken);
@@ -190,7 +219,10 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
   resetPassword: async (request: ResetPasswordConfirm) => {
     try {
       set({ isLoading: true, error: null });
-      await authApi.resetPassword(request);
+      // Server strict DTO accepts only { email, otp, newPassword }.
+      // Confirmation is validated locally via useResetPasswordForm.
+      const { newPasswordConfirmation: _confirm, ...apiRequest } = request;
+      await authApi.resetPassword(apiRequest);
 
       set({
         isLoading: false,
@@ -242,7 +274,16 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
       throw new Error("Dev login is only available in development mode");
     }
 
-        set((state) => {
+    const previousUserId = get().user?.id;
+    if (previousUserId && previousUserId !== DEV_AUTH_USER.id) {
+      await get().logout();
+    } else if (!previousUserId) {
+      await clearStaleAccountData();
+    }
+    await waitForAccountCleanup();
+    activateAccountSession(DEV_AUTH_USER.id);
+
+    set((state) => {
       // Get the selected role from current state, default to SURROGATE
       const selectedRole = (state as any).selectedRole || "SURROGATE";
 
@@ -272,6 +313,7 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
                   const response = await publicPost("/auth/google", {
         idToken: googleAuth.idToken, // Correct field name
         role: googleAuth.role, // Optional, only needed during signup
+        referralCode: (googleAuth as any).referralCode || undefined,
       });
 
             if (!response) {
@@ -295,6 +337,15 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
         throw new Error("User data missing from Google auth response");
       }
 
+      const previousUserId = get().user?.id;
+      if (previousUserId && previousUserId !== user.id) {
+        await get().logout();
+      } else if (!previousUserId) {
+        await clearStaleAccountData();
+      }
+      await waitForAccountCleanup();
+      activateAccountSession(user.id);
+
       set({
         user,
         userId: user.id || "",
@@ -303,7 +354,8 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
         isLoading: false,
         requiresOtp: false,
         error: null,
-      });
+        ...((user as any)?.role ? { selectedRole: (user as any).role } : {}),
+      } as any);
 
       if (accessToken && typeof accessToken === "string") {
         await secureSet("auth_token", accessToken);
@@ -327,8 +379,10 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
     try {
       set({ isLoading: true, error: null });
 
-            const response = await publicPost("/auth/apple", {
-        identityToken: appleToken,
+      const response = await publicPost("/auth/apple", {
+        idToken: appleToken.identityToken,
+        role: appleToken.role,
+        referralCode: appleToken.referralCode || undefined,
       });
 
             if (!response) {
@@ -351,6 +405,15 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
         throw new Error("User data missing from Apple auth response");
       }
 
+      const previousUserId = get().user?.id;
+      if (previousUserId && previousUserId !== user.id) {
+        await get().logout();
+      } else if (!previousUserId) {
+        await clearStaleAccountData();
+      }
+      await waitForAccountCleanup();
+      activateAccountSession(user.id);
+
       set({
         user,
         userId: user.id || "",
@@ -359,7 +422,8 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
         isLoading: false,
         requiresOtp: false,
         error: null,
-      });
+        ...((user as any)?.role ? { selectedRole: (user as any).role } : {}),
+      } as any);
 
       if (accessToken && typeof accessToken === "string") {
         await secureSet("auth_token", accessToken);
@@ -380,9 +444,12 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
   },
 
   logout: async () => {
-    await secureDelete("auth_token");
+    const accountId = get().user?.id || getActiveAccountId();
+    // Invalidate every outstanding account-scoped request before clearing
+    // stores so late A responses cannot repopulate state after logout.
+    invalidateAccountSession();
+    disconnectSocket();
     resetBootstrap();
-
     set({
       user: null,
       userId: "",
@@ -394,8 +461,19 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
       referralSource: null,
       referralCode: null,
       error: null,
-    });
+      chatUnreadCount: 0,
+      selectedRole: null,
+      forceLogout: false,
+      sessionExpired: false,
+    } as any);
 
+    const cleanup = import("@/services/accountCleanup")
+      .then(({ clearAccountState }) => clearAccountState(accountId))
+      .catch((error) => {
+        console.error("Failed to clear account-scoped state:", error);
+      });
+    registerAccountCleanup(cleanup);
+    await Promise.all([secureDelete("auth_token"), cleanup]);
   },
 
   clearError: () => set({ error: null }),

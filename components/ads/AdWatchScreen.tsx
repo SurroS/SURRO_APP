@@ -413,9 +413,11 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
   secondaryButton: {
-    paddingVertical: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
     borderRadius: 25,
     alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1.5,
     borderColor: "#ddd",
   },

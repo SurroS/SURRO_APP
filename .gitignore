@@ -92,3 +92,8 @@ yarn-error.*
 
 # Service account keys
 surro-app-473400-063ee393c442.json
+surro-app-473400-e53e34e7ed3a.json
+surro-staging-c78b5c9e0d43.json
+scripts/play-service-account.json
+scripts/play-service-account-staging.json
+scripts/play-service-account-prod.json

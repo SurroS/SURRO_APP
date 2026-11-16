@@ -2,6 +2,10 @@ import { StateCreator } from 'zustand';
 import { submitKYC as submitKYCApi, getKYCStatus as getKYCStatusApi } from '@/services/kycApi';
 import { KYCStore } from './types';
 import { KYCStatus } from '@/types/kyc';
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from '@/services/accountSession';
 
 export const createKYCSlice: StateCreator<KYCStore> = (set) => ({
   status: null,
@@ -14,10 +18,13 @@ export const createKYCSlice: StateCreator<KYCStore> = (set) => ({
     faceScan?: { uri: string; type: string; name: string },
     idType?: string
   ) => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true, error: null });
 
       const response = await submitKYCApi(idFront, idBack, faceScan, idType);
+      if (!isAccountSessionCurrent(session)) return;
 
       set({
         status: {
@@ -28,6 +35,7 @@ export const createKYCSlice: StateCreator<KYCStore> = (set) => ({
         error: null,
       });
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       set({
         isLoading: false,
         error: error.response?.data?.message || 'Failed to submit KYC documents',
@@ -37,10 +45,13 @@ export const createKYCSlice: StateCreator<KYCStore> = (set) => ({
   },
 
   getKYCStatus: async () => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true, error: null });
 
       const response = await getKYCStatusApi();
+      if (!isAccountSessionCurrent(session)) return;
       const statusData: KYCStatus = response.data;
 
       set({
@@ -49,6 +60,7 @@ export const createKYCSlice: StateCreator<KYCStore> = (set) => ({
         error: null,
       });
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       set({
         isLoading: false,
         error: error.response?.data?.message || 'Failed to fetch KYC status',

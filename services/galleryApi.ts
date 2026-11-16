@@ -3,17 +3,29 @@ import {
   authenticatedDelete,
   default as httpClient,
 } from "./httpClient";
-import { secureGet, secureSet } from "@/utils/storage";
+import { secureDelete, secureGet, secureSet } from "@/utils/storage";
+import {
+  captureAccountSession,
+  getActiveAccountId,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 
-// Cache key for gallery data
-const GALLERY_CACHE_KEY = "gallery_images";
-const GALLERY_CACHE_TIMESTAMP_KEY = "gallery_cache_timestamp";
+const LEGACY_GALLERY_CACHE_KEY = "gallery_images";
+const LEGACY_GALLERY_CACHE_TIMESTAMP_KEY = "gallery_cache_timestamp";
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
 
+const cacheKeys = (userId: string) => {
+  const scope = encodeURIComponent(userId);
+  return {
+    data: `gallery_images:${scope}`,
+    timestamp: `gallery_cache_timestamp:${scope}`,
+  };
+};
+
 // Cache management functions
-const isCacheValid = async (): Promise<boolean> => {
+const isCacheValid = async (userId: string): Promise<boolean> => {
   try {
-    const timestamp = await secureGet(GALLERY_CACHE_TIMESTAMP_KEY);
+    const timestamp = await secureGet(cacheKeys(userId).timestamp);
     if (!timestamp) return false;
 
     const cacheTime = parseInt(timestamp);
@@ -24,28 +36,35 @@ const isCacheValid = async (): Promise<boolean> => {
   }
 };
 
-const setCache = async (images: any[]): Promise<void> => {
+const setCache = async (userId: string, images: any[]): Promise<void> => {
   try {
-    await secureSet(GALLERY_CACHE_KEY, JSON.stringify(images));
-    await secureSet(GALLERY_CACHE_TIMESTAMP_KEY, Date.now().toString());
+    const keys = cacheKeys(userId);
+    await secureSet(keys.data, JSON.stringify(images));
+    await secureSet(keys.timestamp, Date.now().toString());
   } catch (error) {
     console.warn("Failed to cache gallery data:", error);
   }
 };
 
-const getCache = async (): Promise<any[] | null> => {
+const getCache = async (userId: string): Promise<any[] | null> => {
   try {
-    const cached = await secureGet(GALLERY_CACHE_KEY);
+    const cached = await secureGet(cacheKeys(userId).data);
     return cached ? JSON.parse(cached) : null;
   } catch {
     return null;
   }
 };
 
-const clearCache = async (): Promise<void> => {
+const clearCache = async (userId?: string | null): Promise<void> => {
   try {
-    await secureSet(GALLERY_CACHE_KEY, "");
-    await secureSet(GALLERY_CACHE_TIMESTAMP_KEY, "");
+    if (userId) {
+      const keys = cacheKeys(userId);
+      await secureDelete(keys.data);
+      await secureDelete(keys.timestamp);
+    }
+    // Remove the pre-M03 shared cache so it cannot be reused by any account.
+    await secureDelete(LEGACY_GALLERY_CACHE_KEY);
+    await secureDelete(LEGACY_GALLERY_CACHE_TIMESTAMP_KEY);
   } catch (error) {
     console.warn("Failed to clear gallery cache:", error);
   }
@@ -53,6 +72,7 @@ const clearCache = async (): Promise<void> => {
 
 // Gallery API functions
 export const uploadGalleryImage = async (imageData: FormData) => {
+  const userId = getActiveAccountId();
   const response = await httpClient.post("/gallery/upload", imageData, {
     headers: {
       "Content-Type": "multipart/form-data",
@@ -60,15 +80,33 @@ export const uploadGalleryImage = async (imageData: FormData) => {
   });
 
   // Clear cache after upload to force refresh
-  await clearCache();
+  await clearCache(userId);
 
   return response.data;
 };
 
+// Normalize the various backend/cache shapes into an image array (M27).
+const extractImages = (input: unknown): any[] => {
+  if (Array.isArray(input)) return input;
+  if (input && typeof input === "object") {
+    const obj = input as Record<string, any>;
+    if (Array.isArray(obj.images)) return obj.images;
+    const data = obj.data;
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === "object") {
+      if (Array.isArray(data.images)) return data.images;
+      if (Array.isArray(data.data)) return data.data;
+    }
+  }
+  return [];
+};
+
 export const getGalleryImages = async (useCache: boolean = true) => {
+  const session = captureAccountSession();
+  const userId = session?.userId ?? null;
   // Check cache first if requested
-  if (useCache && (await isCacheValid())) {
-    const cachedImages = await getCache();
+  if (useCache && userId && (await isCacheValid(userId))) {
+    const cachedImages = await getCache(userId);
     if (cachedImages) {
       return { data: { images: cachedImages, total: cachedImages.length } };
     }
@@ -77,12 +115,12 @@ export const getGalleryImages = async (useCache: boolean = true) => {
   // Fetch from API
   const response = await authenticatedGet("/gallery");
 
-  // Backend returns an array directly, transform to expected structure
-  const images = Array.isArray(response) ? response : [];
+  const images = extractImages(response);
 
-  // Cache the images array
-  if (images.length > 0) {
-    await setCache(images);
+  // Cache even when empty so delete-to-empty / empty lists don't retain stale data (M27).
+  // Only runs on success; failures throw and leave the previous cache untouched.
+  if (userId && isAccountSessionCurrent(session)) {
+    await setCache(userId, images);
   }
 
   // Return in the expected format for compatibility
@@ -95,10 +133,11 @@ export const getGalleryImages = async (useCache: boolean = true) => {
 };
 
 export const deleteGalleryImage = async (imageId: string) => {
+  const userId = getActiveAccountId();
   const response = await authenticatedDelete(`/gallery/${imageId}`);
 
   // Clear cache after deletion to force refresh
-  await clearCache();
+  await clearCache(userId);
 
   return response;
 };
@@ -127,16 +166,22 @@ export const makeAuthenticatedGalleryRequest = async (
 
 // Utility functions for cache management
 export const refreshGalleryCache = async (): Promise<any[]> => {
-  await clearCache();
+  await clearCache(getActiveAccountId());
   const response = await getGalleryImages(false);
-  return response.images || [];
+  // getGalleryImages returns { data: { images, total } } — not { images } (M27).
+  return extractImages(response);
 };
 
 export const getCachedGalleryImages = async (): Promise<any[] | null> => {
-  if (await isCacheValid()) {
-    return await getCache();
+  const userId = getActiveAccountId();
+  if (userId && (await isCacheValid(userId))) {
+    return await getCache(userId);
   }
   return null;
+};
+
+export const clearGalleryCache = async (userId?: string | null): Promise<void> => {
+  await clearCache(userId);
 };
 
 // Gallery API object for default export

@@ -4,6 +4,7 @@ import { Card, Text, XStack, YStack } from "tamagui";
 import { router } from "expo-router";
 import { getSubscriptionPricing, getSubscriptionStatus } from "@/services/subscriptionApi";
 import type { SubscriptionPlan } from "@/types/subscription";
+import { getSocket } from "@/lib/socket";
 import colors from "@/hooks/colors";
 
 const SubscriptionCard = ({ style }: { style?: any }) => {
@@ -14,6 +15,11 @@ const SubscriptionCard = ({ style }: { style?: any }) => {
 
   useEffect(() => {
     loadData();
+    const socket = getSocket();
+    socket?.on("subscription_update", loadData);
+    return () => {
+      socket?.off("subscription_update", loadData);
+    };
   }, []);
 
   const loadData = async () => {

@@ -11,6 +11,13 @@ export type NotificationType =
 
 export type NotificationSource = "LOCAL" | "SYSTEM";
 
+export type SupportNotificationData = {
+  kind?: string;
+  ticketId?: string;
+  conversationId?: string | null;
+  event?: "staff_reply" | "user_reply" | "resolved" | "closed" | "new_request";
+};
+
 export type AppNotification = {
   id: string;
   title: string;
@@ -20,4 +27,5 @@ export type AppNotification = {
   role?: "SURROGATE" | "INTENDED_PARENT" | "AGENT" | "ALL";
   read: boolean;
   createdAt: number;
+  data?: SupportNotificationData | null;
 };

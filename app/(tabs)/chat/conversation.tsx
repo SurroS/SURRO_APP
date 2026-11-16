@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
+import { getSocket } from "@/lib/socket";
 import {
   FlatList,
   View,
@@ -23,6 +24,10 @@ import {
 } from "@/services/chatApi";
 import type { Message } from "@/types/chat";
 import { setCachedConversation } from "@/utils/chatCache";
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 
 /* -----------------------------------------
  * Helpers
@@ -87,6 +92,14 @@ export default function ChatBoxScreen() {
    * LOAD MESSAGES (two paths)
    * ----------------------------------------*/
   useEffect(() => {
+    const session = captureAccountSession();
+    if (!session || session.userId !== currentUserId) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    const isCurrent = () => active && isAccountSessionCurrent(session);
+
     const load = async () => {
       setLoading(true);
       setConnectionStatus("connecting");
@@ -96,6 +109,7 @@ export default function ChatBoxScreen() {
 
         if (!convoId && otherUserId) {
           const convo = await createConversation(otherUserId);
+          if (!isCurrent()) return;
           if (!convo?.id) throw new Error("Conversation creation failed");
           convoId = convo.id;
           setConversationId(convoId);
@@ -112,6 +126,7 @@ export default function ChatBoxScreen() {
         setConnectionStatus("connected");
 
         const fetched = await fetchMessages(convoId);
+        if (!isCurrent()) return;
 
         if (Array.isArray(fetched) && fetched.length > 0) {
           setMessages(fetched.map((m) => normalizeMessage(m)));
@@ -125,22 +140,54 @@ export default function ChatBoxScreen() {
           ]);
         }
       } catch (err: any) {
+        if (!isCurrent()) return;
         console.error("Failed to load conversation:", err);
         setConnectionStatus("error");
         setConnectionError(typeof err === "string" ? err : err?.message || "Conversation could not be created");
       } finally {
-        setLoading(false);
+        if (isCurrent()) setLoading(false);
       }
     };
 
     load();
-  }, [routeConvoId, otherUserId, setCachedConversation, normalizeMessage]);
+    return () => {
+      active = false;
+    };
+  }, [routeConvoId, otherUserId, currentUserId, setCachedConversation, normalizeMessage]);
+
+  // Live: refetch when the server says this conversation changed.
+  useEffect(() => {
+    if (!conversationId) return;
+    const session = captureAccountSession();
+    if (!session || session.userId !== currentUserId) return;
+    let active = true;
+    const socket = getSocket();
+    if (!socket) return;
+    const onUpdate = async (p: { conversationId?: string }) => {
+      if (!active || !isAccountSessionCurrent(session) || p?.conversationId !== conversationId) return;
+      try {
+        const fetched = await fetchMessages(conversationId);
+        if (active && isAccountSessionCurrent(session) && Array.isArray(fetched) && fetched.length > 0) {
+          setMessages(fetched.map((m) => normalizeMessage(m)));
+        }
+      } catch {
+        // keep current messages
+      }
+    };
+    socket.on("inbox_update", onUpdate);
+    return () => {
+      socket.off("inbox_update", onUpdate);
+      active = false;
+    };
+  }, [conversationId, currentUserId, normalizeMessage]);
 
   /* -----------------------------------------
    * MARK INCOMING MESSAGES AS READ
    * ----------------------------------------*/
   useEffect(() => {
     if (!messages.length || !currentUserId || !conversationId) return;
+    const session = captureAccountSession();
+    if (!session || session.userId !== currentUserId) return;
 
     const unreadIds = messages
       .filter((m) => m.sender?.id !== currentUserId && m.status !== "READ")
@@ -148,6 +195,7 @@ export default function ChatBoxScreen() {
 
     if (unreadIds.length) {
       markMessagesAsRead(unreadIds);
+      if (!isAccountSessionCurrent(session)) return;
       setMessages((prev) =>
         prev.map((m) =>
           unreadIds.includes(m.id) ? { ...m, status: "READ" as const } : m,
@@ -203,7 +251,7 @@ export default function ChatBoxScreen() {
       createdAt: new Date().toISOString(),
       sender: {
         id: currentUserId!,
-        name: currentUser?.userName ?? shortId(currentUserId!),
+        name: currentUser?.username ?? shortId(currentUserId!),
       },
       status: "SENDING",
     };

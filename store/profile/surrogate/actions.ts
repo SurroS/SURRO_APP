@@ -15,6 +15,10 @@ import {
 import { Toast } from "toastify-react-native";
 import { useAuthStore } from "@/store/auth";
 import { ToastType } from "toastify-react-native/utils/interfaces";
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 
 export interface ProfileState {
   surrogateProfile: SurrogateProfile | null;
@@ -53,10 +57,13 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
   _hydrated: false,
 
   createProfile: async (profileData: SurrogateProfile) => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true, error: null });
 
       const response = await createSurrogateProfile(profileData);
+      if (!isAccountSessionCurrent(session)) return;
       const profile = response?.data?.profile || response?.data || response;
 
       set({
@@ -65,6 +72,7 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
         error: null,
       });
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       set({
         isLoading: false,
         error: error.response?.data?.message || "Failed to create profile",
@@ -74,10 +82,13 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
   },
 
   updateProfile: async (profileData: SurrogateProfileUpdate) => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true, error: null });
 
       const response = await updateSurrogateProfile(profileData);
+      if (!isAccountSessionCurrent(session)) return;
       const profile = response?.data?.profile || response?.data || response;
 
       set({
@@ -86,6 +97,7 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
         error: null,
       });
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       set({
         isLoading: false,
         error: error.response?.data?.message || "Failed to update profile",
@@ -95,13 +107,15 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
   },
 
   fetchProfile: async (forceRefresh = false) => {
+    const session = captureAccountSession();
+    if (!session) return;
     const currentSeq = ++_fetchSeq;
     const state = get();
 
     if (state.surrogateProfile && !forceRefresh) {
       try {
         const response = await getSurrogateProfile();
-        if (currentSeq !== _fetchSeq) return;
+        if (currentSeq !== _fetchSeq || !isAccountSessionCurrent(session)) return;
         const profile = response?.profile || response;
         const medicalProfile = profile?.medical || null;
         set({
@@ -115,7 +129,8 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
             profilePictureUrl: profile.profilePicture,
           });
         }
-      } catch (_) {
+    } catch (_) {
+        if (!isAccountSessionCurrent(session)) return;
         // Silently keep stale data on background refresh failure
       }
       return;
@@ -125,7 +140,7 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
       set({ isLoading: !state.surrogateProfile, error: null });
 
       const response = await getSurrogateProfile();
-      if (currentSeq !== _fetchSeq) return;
+      if (currentSeq !== _fetchSeq || !isAccountSessionCurrent(session)) return;
       const profile = response?.profile || response;
       const medicalProfile = profile?.medical || null;
 
@@ -143,6 +158,7 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
         });
       }
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       if (error.response?.status === 404) {
         set({ isLoading: false, error: null });
         return;
@@ -157,10 +173,13 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
   },
 
   updateMedicalProfile: async (medicalData: MedicalProfileUpdate) => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true, error: null });
 
       const response = await updateMedicalProfile(medicalData);
+      if (!isAccountSessionCurrent(session)) return;
       const medicalProfile = response;
 
       set({
@@ -169,6 +188,7 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
         error: null,
       });
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       set({
         isLoading: false,
         error:
@@ -179,10 +199,13 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
   },
 
   uploadEndometriumImage: async (imageData: FormData) => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true, error: null });
 
       const response = await uploadEndometriumImage(imageData);
+      if (!isAccountSessionCurrent(session)) return;
       const medicalProfile = response;
 
       set({
@@ -191,6 +214,7 @@ export const createProfileSlice: StateCreator<ProfileStore> = (set, get) => ({
         error: null,
       });
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       set({
         isLoading: false,
         error:

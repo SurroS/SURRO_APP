@@ -29,7 +29,6 @@ const authApi = {
     email: string;
     otp: string;
     newPassword: string;
-    newPasswordConfirmation: string;
   }) => {
     return publicPost("/auth/reset-password", data);
   },

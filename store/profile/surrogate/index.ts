@@ -1,8 +1,6 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
 import { createProfileSlice, ProfileState } from "./actions";
-import { ProfileStore } from "./types";
-import Storage from "@/store/middleware/persist";
+import type { ProfileStore } from "./actions";
 
 const initialState: ProfileState = {
   surrogateProfile: null,
@@ -12,22 +10,10 @@ const initialState: ProfileState = {
   _hydrated: false,
 };
 
-export const useProfileStore = create<ProfileStore>()(
-  persist(
-    (...a) => ({
-      ...initialState,
-      ...createProfileSlice(...a),
-    }),
-    {
-      name: "profile-storage",
-      storage: createJSONStorage(() => Storage),
-      partialize: (state) => ({
-        surrogateProfile: state.surrogateProfile,
-        medicalProfile: state.medicalProfile,
-      }),
-      onRehydrateStorage: () => (state) => {
-        if (state?.setHydrated) state.setHydrated();
-      },
-    },
-  ),
-);
+// Profile and medical data is fetched per authenticated session and should not
+// be rehydrated from a shared, unscoped device key.
+export const useProfileStore = create<ProfileStore>()((...a) => ({
+  ...initialState,
+  ...createProfileSlice(...a),
+  _hydrated: true,
+}));

@@ -4,6 +4,7 @@ import axios, {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
+import Constants from "expo-constants";
 import { secureGet } from "@/utils/storage";
 import { APIErrorCode } from "@/types/api";
 import { Toast } from "toastify-react-native";
@@ -19,10 +20,14 @@ export interface APIError extends Error {
 // Guard against repeated 401 handling (prevents infinite logout loop)
 let isLoggingOut = false;
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+const FALLBACK_API_URL = "https://surroserver-production.up.railway.app/api/v1";
+const API_BASE_URL =
+  (Constants.expoConfig?.extra as any)?.apiBaseUrl ||
+  process.env.EXPO_PUBLIC_API_URL ||
+  FALLBACK_API_URL;
 
 if (!API_BASE_URL) {
-  console.error("[httpClient] EXPO_PUBLIC_API_URL is not set — all API calls will fail");
+  console.error("[httpClient] API base URL is not set — all API calls will fail");
 }
 
 const httpClient: AxiosInstance = axios.create({
@@ -89,6 +94,26 @@ httpClient.interceptors.response.use(
         console.error("[httpClient] Failed to clear auth:", e);
       }
       setTimeout(() => { isLoggingOut = false; }, 2000);
+    }
+
+    // ---- ACCOUNT SUSPENDED (403 from the server): sign out and explain ----
+    if (status === 403 && data?.code === "ACCOUNT_SUSPENDED") {
+      try {
+        const { useAuthStore } = require("@/store/auth");
+        const store = useAuthStore.getState();
+        if (store.isAuthenticated && store.logout) {
+          store.logout();
+          Toast.show({
+            text1: "Account suspended",
+            text2: data.reason
+              ? `Reason: ${data.reason}`
+              : "Contact support for help.",
+            type: "customError" as any,
+          });
+        }
+      } catch (e) {
+        console.error("[httpClient] Failed to handle suspension:", e);
+      }
     }
 
     // Show toast for network errors

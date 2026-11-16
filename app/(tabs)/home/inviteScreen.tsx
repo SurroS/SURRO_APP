@@ -17,6 +17,7 @@ import { Toast } from "toastify-react-native";
 import { ToastType } from "toastify-react-native/utils/interfaces";
 
 import { useAuth } from "@/hooks/useAuth";
+import { getSocket } from "@/lib/socket";
 import { fetchReferrals, redeemReferralRewards } from "@/services/referralApi";
 import { useWalletStore } from "@/store/wallet/walletStore";
 import colors from "@/hooks/colors";
@@ -73,6 +74,13 @@ Referral code: ${referralCode}`;
 
   useEffect(() => {
     loadReferrals();
+    const socket = getSocket();
+    socket?.on("referral_update", loadReferrals);
+    socket?.on("notification", loadReferrals);
+    return () => {
+      socket?.off("referral_update", loadReferrals);
+      socket?.off("notification", loadReferrals);
+    };
   }, [loadReferrals]);
 
   // Only pending/qualified referrals count toward redeemable rewards

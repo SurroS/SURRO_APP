@@ -9,6 +9,10 @@ import {
 } from '@/services/galleryApi';
 import { Toast } from 'toastify-react-native';
 import { ToastType } from 'toastify-react-native/utils/interfaces';
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 
 export interface GalleryState {
   images: GalleryImage[];
@@ -45,10 +49,13 @@ export const createGallerySlice: StateCreator<GalleryStore> = (set, get) => ({
   lastFetched: null,
 
 uploadImage: async (imageData: FormData) => {
+  const session = captureAccountSession();
+  if (!session) return;
   try {
     set({ isUploading: true, error: null });
 
     const response = await uploadGalleryImage(imageData);
+    if (!isAccountSessionCurrent(session)) return;
     const { image } = response.data;
 
     // If the API doesn't return full image info (with .url),
@@ -77,6 +84,7 @@ uploadImage: async (imageData: FormData) => {
       text2: 'Your image has been added to the gallery',
     });
   } catch (error: any) {
+    if (!isAccountSessionCurrent(session)) return;
     set({
       isUploading: false,
       error: error.response?.data?.message || "Failed to upload image",
@@ -91,6 +99,8 @@ uploadImage: async (imageData: FormData) => {
 },
 
 fetchImages: async (useCache: boolean = true) => {
+  const session = captureAccountSession();
+  if (!session) return;
   try {
     set({ isLoading: true, error: null });
 
@@ -102,6 +112,7 @@ fetchImages: async (useCache: boolean = true) => {
     const shouldUseCache = useCache && !tooOld;
 
     const response = await getGalleryImages(shouldUseCache);
+    if (!isAccountSessionCurrent(session)) return;
     const { images } = response.data;
 
     set({
@@ -118,6 +129,7 @@ fetchImages: async (useCache: boolean = true) => {
     });
   }
   } catch (error: any) {
+    if (!isAccountSessionCurrent(session)) return;
     set({
       isLoading: false,
       error: error.response?.data?.message || "Failed to fetch images",
@@ -133,10 +145,13 @@ fetchImages: async (useCache: boolean = true) => {
 
 
   deleteImage: async (imageId: string) => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true, error: null });
 
       await deleteGalleryImage(imageId);
+      if (!isAccountSessionCurrent(session)) return;
 
       // Remove image from current state
       set((state) => ({
@@ -151,6 +166,7 @@ fetchImages: async (useCache: boolean = true) => {
         text2: 'The image has been removed from your gallery',
       });
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       set({
         isLoading: false,
         error: error.response?.data?.message || "Failed to delete image",
@@ -165,10 +181,13 @@ fetchImages: async (useCache: boolean = true) => {
   },
 
   refreshCache: async () => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true, error: null });
 
       const images = await refreshGalleryCache();
+      if (!isAccountSessionCurrent(session)) return;
 
       set({
         images: images || [],
@@ -182,6 +201,7 @@ fetchImages: async (useCache: boolean = true) => {
     text2: `Loaded ${images.length} image${images.length === 1 ? '' : 's'}`,
   });
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       set({
         isLoading: false,
         error: error.response?.data?.message || "Failed to refresh cache",
@@ -197,8 +217,11 @@ fetchImages: async (useCache: boolean = true) => {
 
  
   getCachedImages: async () => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       const cachedImages = await getCachedGalleryImages();
+      if (!isAccountSessionCurrent(session)) return;
 
       if (cachedImages && Array.isArray(cachedImages)) {
         // Filter out invalid URLs (null, empty, or non-http)
@@ -217,6 +240,7 @@ fetchImages: async (useCache: boolean = true) => {
         }
       }
     } catch (error: any) {
+      if (!isAccountSessionCurrent(session)) return;
       console.warn("Failed to get cached images:", error);
       // fallback — just try online
       await get().fetchImages(false);

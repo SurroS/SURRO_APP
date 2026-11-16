@@ -46,9 +46,9 @@ export default function NotificationSettingsScreen() {
   const [toggling, setToggling] = useState(false);
 
   const [preferences, setPreferences] = useState({
-    emailPromotions: true,
-    smsPromotions: false,
-    pushNotificationPromotions: true,
+    emailNotification: true,
+    smsNotification: false,
+    pushNotification: true,
   });
 
   const [reminders, setReminders] = useState({
@@ -66,9 +66,9 @@ export default function NotificationSettingsScreen() {
     ])
       .then(([prefs, rem]) => {
         setPreferences({
-          emailPromotions: prefs.emailPromotions ?? true,
-          smsPromotions: prefs.smsPromotions ?? false,
-          pushNotificationPromotions: prefs.pushNotificationPromotions ?? true,
+          emailNotification: prefs.emailNotification ?? true,
+          smsNotification: prefs.smsNotification ?? false,
+          pushNotification: prefs.pushNotification ?? true,
         });
         setReminders({
           email: rem.emailReminder ?? true,
@@ -76,7 +76,12 @@ export default function NotificationSettingsScreen() {
           push: rem.pushReminder ?? true,
         });
       })
-      .catch(() => {})
+      .catch(() => {
+        Toast.show({
+          text1: "Failed to load notification settings",
+          type: "customError" as ToastType,
+        });
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -87,9 +92,9 @@ export default function NotificationSettingsScreen() {
     if (toggling) return;
     if (section === "updates") {
       const key =
-        field === "email" ? "emailPromotions" :
-        field === "sms" ? "smsPromotions" :
-        "pushNotificationPromotions";
+        field === "email" ? "emailNotification" :
+        field === "sms" ? "smsNotification" :
+        "pushNotification";
       const next = !preferences[key];
       setPreferences((prev) => ({ ...prev, [key]: next }));
       setToggling(true);
@@ -150,19 +155,19 @@ export default function NotificationSettingsScreen() {
             <YStack style={styles.toggleGroup}>
               <ToggleRow
                 label="Email"
-                value={preferences.emailPromotions}
+                value={preferences.emailNotification}
                 onToggle={() => handleToggle("updates", "email")}
                 disabled={toggling}
               />
               <ToggleRow
                 label="SMS"
-                value={preferences.smsPromotions}
+                value={preferences.smsNotification}
                 onToggle={() => handleToggle("updates", "sms")}
                 disabled={toggling}
               />
               <ToggleRow
                 label="Push notification"
-                value={preferences.pushNotificationPromotions}
+                value={preferences.pushNotification}
                 onToggle={() => handleToggle("updates", "push")}
                 disabled={toggling}
               />

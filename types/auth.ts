@@ -83,10 +83,19 @@ export interface ResetPasswordConfirm {
   email: string;
   otp: string;
   newPassword: string;
+  // Frontend-only: validated locally, never sent (server DTO rejects it).
   newPasswordConfirmation: string;
 }
 
+// Payload actually sent to POST /auth/reset-password (M13).
+export interface ResetPasswordPayload {
+  email: string;
+  otp: string;
+  newPassword: string;
+}
+
 export interface ChangePasswordRequest {
+  currentPassword?: string;
   newPassword: string;
   newPasswordConfirmation: string;
 }
@@ -94,10 +103,13 @@ export interface ChangePasswordRequest {
 export interface GoogleAuth {
   idToken: string;
   role?: string;
+  referralCode?: string;
 }
 
 export interface AppleAuth {
   identityToken: string;
+  role?: string;
+  referralCode?: string;
 }
 
 export interface GoogleAppleAuth {

@@ -7,7 +7,8 @@ import ChatInput from "@/components/chat/ChatInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import KeyboardAvoidingWrapper from "@/components/keyboardAvoidingWrapper";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigation } from "expo-router";
+import { useNavigation, router } from "expo-router";
+import { authenticatedPost } from "@/services/httpClient";
 
 interface LocalMessage {
   id: string;
@@ -16,7 +17,7 @@ interface LocalMessage {
   suggestions?: string[];
 }
 
-type ChatStage = "ask_name" | "greet" | "showing_guide" | "ask_feedback" | "ask_next";
+type ChatStage = "ask_name" | "greet" | "showing_guide" | "ask_feedback" | "ask_next" | "handed_off";
 
 interface CategoryDef {
   label: string;
@@ -313,6 +314,7 @@ export default function SupportChatScreen() {
   const [userName_, setUserName_] = useState(userName || "");
   const [stage, setStage] = useState<ChatStage>("ask_name");
   const [lastCategory, setLastCategory] = useState<string>("");
+  const handoffConversationId = useRef<string | null>(null);
   const flatListRef = useRef<FlatList<LocalMessage>>(null);
   const persistTimer = useRef<ReturnType<typeof setTimeout>>();
 
@@ -393,10 +395,65 @@ export default function SupportChatScreen() {
     setTimeout(() => handleBotReply(text), 800);
   };
 
+  const handOffToHuman = async () => {
+    setStage("handed_off");
+    const recent = messages
+      .filter((m) => m.from === "user")
+      .slice(-5)
+      .map((m) => `- ${m.text}`)
+      .join("\n");
+    const summary =
+      `${userName_ || "User"} asked to speak to a human via SurroBot.` +
+      (lastCategory ? `\nLast topic: ${lastCategory}` : "") +
+      (recent ? `\nRecent messages:\n${recent}` : "");
+    try {
+      const res = await authenticatedPost<{
+        conversationId?: string | null;
+        respondWithinHours?: number;
+      }>("/tickets/handoff", { summary });
+      handoffConversationId.current = res?.conversationId ?? null;
+      const hours = res?.respondWithinHours ?? 3;
+      addBotMessage(
+        `I've passed your request to our support team. They'll respond within ${hours} hours.\n\nThis chat is now closed. You'll find the conversation in your Messages inbox, and we'll notify you as soon as someone replies.`,
+        ["Open my inbox", "Start over"],
+      );
+    } catch {
+      setStage("ask_next");
+      addBotMessage(
+        "Sorry, I couldn't reach our support team right now. Please try again in a moment.",
+        ["Talk to a human", "No, I'm done"],
+      );
+    }
+  };
+
   const handleBotReply = (text: string) => {
     setIsBotTyping(false);
     const trimmed = text.trim().toLowerCase();
     const displayName = userName_ || "friend";
+
+    // handed_off: bot has closed the chat; only inbox/restart are offered
+    if (stage === "handed_off" && !trimmed.includes("start over")) {
+      if (trimmed.includes("inbox")) {
+        if (handoffConversationId.current) {
+          router.push({
+            pathname: "/(tabs)/chat/conversation",
+            params: {
+              conversationId: handoffConversationId.current,
+              otherName: "Surro Support",
+              otherRole: "ADMIN",
+            },
+          });
+        } else {
+          router.push("/(tabs)/chat");
+        }
+        return;
+      }
+      addBotMessage(
+        "This chat has been handed over to our support team. Continue the conversation from your Messages inbox.",
+        ["Open my inbox", "Start over"],
+      );
+      return;
+    }
 
     // ask_name: user tells us their name
     if (stage === "ask_name") {
@@ -458,7 +515,7 @@ export default function SupportChatScreen() {
       }
 
       if (trimmed.includes("talk") || trimmed.includes("human") || trimmed.includes("agent") || trimmed.includes("speak")) {
-        addBotMessage("I'll connect you to a customer support agent. Please hold on while we find someone to help you.");
+        handOffToHuman();
         return;
       }
 

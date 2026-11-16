@@ -24,7 +24,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import colors from "@/hooks/colors";
 import { getUnlocks, UnlockListItem } from "@/services/unlockApi";
 import { resolveProfilePicture } from "@/utils/resolveMediaUrl";
-import { reportUnresponsiveUser } from "@/services/reportApi";
+import { getMyReportedUserIds, reportUnresponsiveUser } from "@/services/reportApi";
 import { useAuth } from "@/hooks/useAuth";
 import { Toast } from "toastify-react-native";
 import { ToastType } from "toastify-react-native/utils/interfaces";
@@ -131,6 +131,13 @@ export default function NetworkScreen() {
       const data = await getUnlocks();
       setUnlocks(data.unlocks || []);
     } catch (err: any) {
+      if (err?.status === 404 || err?.response?.status === 404) {
+        // A missing/legacy unlock list means there are no visible connections,
+        // not a screen-level failure.
+        setUnlocks([]);
+        setError(null);
+        return;
+      }
       setError(err?.message || "Failed to load unlocked profiles");
     } finally {
       setLoading(false);
@@ -140,6 +147,9 @@ export default function NetworkScreen() {
 
   useEffect(() => {
     fetchUnlocks();
+    getMyReportedUserIds()
+      .then((ids) => setReportedIds(new Set(ids)))
+      .catch(() => {});
   }, [fetchUnlocks]);
 
   const onRefresh = () => fetchUnlocks(true);
@@ -235,12 +245,21 @@ export default function NetworkScreen() {
         type: "customSuccess" as ToastType,
         text2: "We'll investigate within 24 hours.",
       });
-    } catch {
-      Toast.show({
-        text1: "Report failed",
-        type: "customError" as ToastType,
-        text2: "Please try again later.",
-      });
+    } catch (err: any) {
+      if (err?.status === 409) {
+        setReportedIds((prev) => new Set(prev).add(reportTarget.targetUserId));
+        Toast.show({
+          text1: "Already reported",
+          type: "customSuccess" as ToastType,
+          text2: "We're already reviewing your earlier report.",
+        });
+      } else {
+        Toast.show({
+          text1: "Report failed",
+          type: "customError" as ToastType,
+          text2: err?.message || "Please try again later.",
+        });
+      }
     } finally {
       setSubmitting(false);
       closeReportModal();
@@ -395,7 +414,7 @@ export default function NetworkScreen() {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>
-              No connections yet
+              You don&apos;t have any connection yet
             </Text>
             <Text style={styles.emptySubtext}>
               Start unlocking profiles to build your network

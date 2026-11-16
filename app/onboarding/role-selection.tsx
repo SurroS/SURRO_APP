@@ -34,17 +34,19 @@ export default function RoleSelection() {
   const onNext = () => {
     if (!selectedRole) return;
 
-    // Set the selected role in auth store
+    // Onboarding choice only (M28). Never overwrite an authenticated account's role.
     setAuthSelectedRole(selectedRole);
 
-    // Create a temporary user object with the selected role
-    setUser({
-      id: "",
-      email: "",
-      name: "",
-      role: selectedRole,
-      isVerified: false,
-    });
+    // Create a temporary user object with the selected role (pre-auth only).
+    if (!user?.id) {
+      setUser({
+        id: "",
+        email: "",
+        name: "",
+        role: selectedRole,
+        isVerified: false,
+      });
+    }
     router.push("/(auth)/signup");
   };
 

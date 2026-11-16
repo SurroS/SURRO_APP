@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -15,6 +15,10 @@ import HelpServiceButton from "@/components/HelpServiceButton";
 import { GetAllChat } from "@/services/chatApi";
 import { useAuthStore } from "@/store/auth";
 import { useChatStore } from "@/store/chatStore";
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 import type { Conversation, Participants } from "@/types/chat";
 
 function shortId(id: string): string {
@@ -61,47 +65,62 @@ function roleLabel(role?: string): string {
   if (role === "SURROGATE") return "Surrogate";
   if (role === "INTENDED_PARENT") return "Parent";
   if (role === "AGENT") return "Agent";
+  if (role === "ADMIN") return "Support";
   return role ?? "";
 }
 
 export default function ChatListScreen() {
   const router = useRouter();
   const setChatUnreadCount = useAuthStore((s) => s.setChatUnreadCount);
-  const chatStore = useChatStore();
-  const [conversations, setConversations] = useState<Conversation[]>(chatStore.conversations);
-  const [isLoading, setIsLoading] = useState(!chatStore.initialized);
+  const storedConversations = useChatStore((s) => s.conversations);
+  const chatInitialized = useChatStore((s) => s.initialized);
+  const setStoredConversations = useChatStore((s) => s.setConversations);
+  const [conversations, setConversations] = useState<Conversation[]>(storedConversations);
+  const [isLoading, setIsLoading] = useState(!chatInitialized);
   const currentUser = useAuthStore((s) => s.user);
   const myId = currentUser?.id ?? null;
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
 
+  useEffect(() => {
+    const state = useChatStore.getState();
+    setConversations(state.conversations);
+    setIsLoading(!state.initialized);
+  }, [myId]);
+
   const fetchData = useCallback(async (isRefresh = false) => {
+    const session = captureAccountSession();
+    if (!session || session.userId !== myId) return;
     if (isRefresh) setRefreshing(true);
     else setIsLoading(true);
 
     try {
       const result = await GetAllChat();
-      if (Array.isArray(result)) {
-        chatStore.setConversations(result);
+      if (isAccountSessionCurrent(session) && Array.isArray(result)) {
+        setStoredConversations(result);
         setConversations(result);
         const total = result.reduce((sum, c) => sum + (c.unreadCount ?? 0), 0);
         setChatUnreadCount(total);
       }
     } catch (err) {
-      console.warn("Chat list failed:", err);
+      if (isAccountSessionCurrent(session)) {
+        console.warn("Chat list failed:", err);
+      }
     } finally {
-      setIsLoading(false);
-      setRefreshing(false);
+      if (isAccountSessionCurrent(session)) {
+        setIsLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [currentUser?.id]);
+  }, [myId, setChatUnreadCount, setStoredConversations]);
 
   // Skip re-fetch on focus if already initialized (preloaded by bootstrapper)
   useFocusEffect(
     useCallback(() => {
-      if (!chatStore.initialized) {
+      if (!chatInitialized) {
         fetchData();
       }
-    }, [chatStore.initialized, fetchData]),
+    }, [chatInitialized, fetchData]),
   );
 
   const filtered = conversations.filter((c) => {
@@ -161,7 +180,7 @@ export default function ChatListScreen() {
             </Text>
 
             <View style={styles.chatBottomRight}>
-              {other?.role && other.role !== "ALL" && (
+              {other?.role && (
                 <View style={styles.roleBadge}>
                   <Text style={styles.roleBadgeText}>
                     {roleLabel(other.role)}

@@ -1,8 +1,6 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 import { createGallerySlice, GalleryState } from './actions';
 import { GalleryStore } from './types';
-import Storage  from '../middleware/persist';
 
 const initialState: GalleryState = {
     images: [],
@@ -12,19 +10,9 @@ const initialState: GalleryState = {
     lastFetched: null,
 };
 
-export const useGalleryStore = create<GalleryStore>()(
-    persist(
-        (...a) => ({
-            ...initialState,
-            ...createGallerySlice(...a),
-        }),
-        {
-            name: 'gallery-storage',
-            storage: createJSONStorage(() => Storage),
-            partialize: (state) => ({
-                images: state.images,
-                lastFetched: state.lastFetched,
-            }),
-        }
-    )
-);
+// Gallery data is account-scoped and is cached by galleryApi under a user ID.
+// Do not persist it in a single shared Zustand key across account switches.
+export const useGalleryStore = create<GalleryStore>()((...a) => ({
+  ...initialState,
+  ...createGallerySlice(...a),
+}));

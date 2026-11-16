@@ -2,6 +2,10 @@ import { StateCreator } from "zustand";
 import { AgentProfile } from "@/types/agent";
 import { getAgentsList } from "@/services/profileApi";
 import { resolveProfilePicture } from "@/utils/resolveMediaUrl";
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 
 export interface AgentListStore {
   agents: AgentProfile[];
@@ -63,10 +67,13 @@ export const createAgentListSlice: StateCreator<
   error: null,
 
   fetchAgents: async (showToast = false) => {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true });
 
       const res = await getAgentsList();
+      if (!isAccountSessionCurrent(session)) return;
 
       let rawList: any[] = [];
       if (Array.isArray(res)) {
@@ -98,6 +105,7 @@ export const createAgentListSlice: StateCreator<
         error: null,
       });
     } catch (err: any) {
+      if (!isAccountSessionCurrent(session)) return;
       console.error("Error fetching agents:", err);
 
       set({

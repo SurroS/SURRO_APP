@@ -2,6 +2,10 @@ import { StateCreator } from "zustand";
 import { Surrogate, SurrogateStore } from "./types";
 import { getSurrogatesList, fetchParentMatch } from "@/services/profileApi";
 import { resolveProfilePicture } from "@/utils/resolveMediaUrl";
+import {
+  captureAccountSession,
+  isAccountSessionCurrent,
+} from "@/services/accountSession";
 
 // -----------------------------------------------------
 // Helpers
@@ -92,21 +96,24 @@ export const createSurrogateSlice: StateCreator<
   },
 
   addSavedId: (id: string) => {
-    set((s: any) => ({ savedIds: new Set([...(s.savedIds || []), id]) }));
+    set((state) => ({ savedIds: new Set([...state.savedIds, id]) }));
   },
 
   removeSavedId: (id: string) => {
-    set((s: any) => {
-      const next = new Set(s.savedIds || []);
+    set((state) => {
+      const next = new Set(state.savedIds);
       next.delete(id);
       return { savedIds: next };
     });
   },
 
   async fetchMatches() {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true });
       const res = await fetchParentMatch({});
+      if (!isAccountSessionCurrent(session)) return;
       let rawList: any[] = [];
       if (Array.isArray(res)) {
         rawList = res;
@@ -118,6 +125,7 @@ export const createSurrogateSlice: StateCreator<
       const surrogates: Surrogate[] = rawList.map(mapApiSurrogate);
       set({ surrogates, isLoading: false, error: null });
     } catch (err: any) {
+      if (!isAccountSessionCurrent(session)) return;
       console.error("[Surrogates] Fetch matches error:", err?.response?.data || err?.message || err);
       set({ isLoading: false, error: err?.message ?? "Failed to load matches" });
       throw err;
@@ -125,10 +133,13 @@ export const createSurrogateSlice: StateCreator<
   },
 
   async fetchSurrogates() {
+    const session = captureAccountSession();
+    if (!session) return;
     try {
       set({ isLoading: true });
 
       const res = await getSurrogatesList();
+      if (!isAccountSessionCurrent(session)) return;
 
       let rawList: any[] = [];
 
@@ -154,6 +165,7 @@ export const createSurrogateSlice: StateCreator<
         error: null,
       });
     } catch (err: any) {
+      if (!isAccountSessionCurrent(session)) return;
       console.error("[Surrogates] Fetch error:", err?.response?.data || err?.message || err);
 
       set({
