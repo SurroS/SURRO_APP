@@ -58,7 +58,7 @@ const StateRow = React.memo(function StateRow({
 }: StateRowProps) {
   return (
     <XStack alignItems="center" gap="$3" paddingVertical={10} paddingLeft={20} paddingRight={20}>
-      <Pressable onPress={onToggleState} style={{ width: 20, height: 20, ...s.checkbox, ...(selected && s.checkboxOn) }}>
+      <Pressable onPress={onToggleState} style={{ ...s.checkbox, width: 20, height: 20, ...(selected && s.checkboxOn) }}>
         {selected && <Text style={s.checkMark}>✔</Text>}
       </Pressable>
       <Pressable onPress={onToggleExpand} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -92,7 +92,7 @@ const LgaSection = React.memo(function LgaSection({
   if (lgas.length === 0) return null;
   const all = selected.length === lgas.length && lgas.length > 0;
   return (
-    <YStack pb={6}>
+    <YStack paddingBottom={6}>
       <XStack alignItems="center" gap="$3" paddingLeft={40} paddingRight={20} paddingVertical={8} onPress={onToggleAll}>
         <View style={[s.checkbox, all && s.checkboxOn]}>
           {all && <Text style={s.checkMark}>✔</Text>}
@@ -126,7 +126,7 @@ function CountryPickerModal({ visible, countries, selected, onToggle, onClose }:
         <View style={s.modalOverlay}>
           <TouchableWithoutFeedback>
             <View style={s.modalContent}>
-              <XStack justifyContent="space-between" alignItems="center" mb={12}>
+              <XStack justifyContent="space-between" alignItems="center" marginBottom={12}>
                 <Text fontWeight="700" fontSize={18} color={colors.text}>Countries</Text>
                 <Pressable onPress={onClose} hitSlop={8} style={[s.closeBtn, selected.length > 0 && { backgroundColor: colors.primary }]}>
                   <Text style={{ fontSize: 16, color: selected.length > 0 ? "#fff" : "#666", fontWeight: "700" }}>
@@ -459,7 +459,7 @@ export default function AgentCoverageSection() {
         />
 
         {/* Country chips */}
-        <XStack flexWrap="wrap" gap="$2" my={10}>
+        <XStack flexWrap="wrap" gap="$2" marginVertical={10}>
           {selCountries.map((c) => (
             <Pressable
               key={c}
@@ -483,7 +483,7 @@ export default function AgentCoverageSection() {
 
         {/* Loading indicator */}
         {!prefetchReady && (
-          <XStack gap="$2" py={8}>
+          <XStack gap="$2" paddingVertical={8}>
             <ActivityIndicator size="small" color={colors.primary} />
             <Text fontSize={13} color={colors.gray}>Loading coverage data...</Text>
           </XStack>
@@ -497,9 +497,9 @@ export default function AgentCoverageSection() {
             const allStatesSelected = selectedStateList.length === stateCount;
             const loadState = statesLoading[country];
             return (
-              <YStack key={country} mb={24}>
+              <YStack key={country} marginBottom={24}>
                 {/* Country header */}
-                <XStack alignItems="center" gap="$3" mb={10} paddingLeft={0} paddingRight={20}>
+                <XStack alignItems="center" gap="$3" marginBottom={10} paddingLeft={0} paddingRight={20}>
                   <Text fontWeight="700" fontSize={16} color={colors.primary}>{country}</Text>
                   {!loadState && states.length > 0 && (
                     <Pressable onPress={() => toggleAllStates(country)}>
@@ -510,7 +510,7 @@ export default function AgentCoverageSection() {
                   )}
                 </XStack>
                 {loadState ? (
-                  <XStack gap="$2" paddingLeft={20} py={8}>
+                  <XStack gap="$2" paddingLeft={20} paddingVertical={8}>
                     <ActivityIndicator size="small" color={colors.primary} />
                     <Text fontSize={13} color={colors.gray}>Loading states...</Text>
                   </XStack>
@@ -550,7 +550,7 @@ export default function AgentCoverageSection() {
             );
           })}
           {filteredCountries.length === 0 && prefetchReady && (
-            <Text fontSize={14} color={colors.gray} textAlign="center" py={20}>
+            <Text fontSize={14} color={colors.gray} textAlign="center" paddingVertical={20}>
               {selCountries.length === 0
                 ? "Add countries above to set your coverage areas"
                 : "No results match your search"}
@@ -563,7 +563,7 @@ export default function AgentCoverageSection() {
           backgroundColor={colors.primary}
           color="white"
           size="$4"
-          mt={12}
+          marginTop={12}
           onPress={save}
           disabled={isSaving || !prefetchReady}
         >

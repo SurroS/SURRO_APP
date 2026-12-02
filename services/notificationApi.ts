@@ -40,6 +40,10 @@ export async function registerPushToken(
   await authenticatedPost("/notifications/push-token", { token, platform });
 }
 
+export async function unregisterPushToken(token: string): Promise<void> {
+  await authenticatedDelete("/notifications/push-token", { data: { token } });
+}
+
 export async function getNotifications(): Promise<BackendNotification[]> {
   try {
     return await authenticatedGet("/notifications");

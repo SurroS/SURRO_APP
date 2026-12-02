@@ -1,7 +1,6 @@
 import { useState, useCallback } from "react";
 import {
   getAgentProfile,
-  createAgentProfile,
   updateAgentProfile,
 } from "@/services/profileApi";
 import { useAuthStore } from "@/store/auth";
@@ -89,7 +88,8 @@ export const useAgentProfile = () => {
     setError(null);
 
     try {
-      await createAgentProfile(data);
+      // Agent profiles are created during registration; first-time completion is an update.
+      await updateAgentProfile(data);
       const res = await getAgentProfile();
       const profile = res?.profile || res;
       if (profile?.profilePicture) {

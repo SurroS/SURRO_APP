@@ -26,8 +26,8 @@ export const getUserById = (userId: string) =>
 // ----------------------------------------------------
 export const getAllSurrogates = () => getUsersByRole("SURROGATE");
 
-export const getSurrogatesList = () =>
-  authenticatedGet("/surrogates");
+export const getSurrogatesList = (page = 1, limit = 20) =>
+  authenticatedGet("/surrogates", { params: { page, limit } });
 
 export const getSurrogateById = async (id: string) => {
   const res = await authenticatedGet(`/surrogates/${id}`);

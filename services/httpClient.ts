@@ -121,7 +121,7 @@ httpClient.interceptors.response.use(
       Toast.show({
         text1: "Network error",
         text2: "Please check your internet connection",
-        type: "customError",
+        type: "customError" as any,
       });
     }
 

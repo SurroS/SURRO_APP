@@ -1,6 +1,10 @@
 import { StateCreator } from "zustand";
 import { Surrogate, SurrogateStore } from "./types";
-import { getSurrogatesList, fetchParentMatch } from "@/services/profileApi";
+import {
+  getSurrogatesList,
+  fetchParentMatch,
+  GetsavedParentSurrogateMatch,
+} from "@/services/profileApi";
 import { resolveProfilePicture } from "@/utils/resolveMediaUrl";
 import {
   captureAccountSession,
@@ -71,9 +75,11 @@ export const createSurrogateSlice: StateCreator<
   [],
   [],
   SurrogateStore
-> = (set) => ({
+> = (set, get) => ({
   surrogates: [],
   isLoading: false,
+  isLoadingMore: false,
+  hasMore: true,
   error: null,
   savedIds: new Set<string>(),
 
@@ -83,11 +89,18 @@ export const createSurrogateSlice: StateCreator<
 
   setError: (err) => set({ error: err }),
 
-  clearSurrogates: () => set({ surrogates: [], error: null }),
+  clearSurrogates: () =>
+    set({ surrogates: [], error: null, hasMore: true, isLoadingMore: false }),
 
   fetchSavedIds: async () => {
-    // noop placeholder - actual saved list comes from parent profile hooks
-    set({});
+    const response: any = await GetsavedParentSurrogateMatch({});
+    const rows = Array.isArray(response)
+      ? response
+      : response?.data ?? response?.saved ?? response?.results ?? [];
+    const ids = rows
+      .map((row: any) => row?.surrogate?.id ?? row?.surrogateId ?? row?.id)
+      .filter(Boolean);
+    set({ savedIds: new Set(ids) });
   },
 
   setSavedIds: (ids: string[] | Set<string>) => {
@@ -138,7 +151,7 @@ export const createSurrogateSlice: StateCreator<
     try {
       set({ isLoading: true });
 
-      const res = await getSurrogatesList();
+       const res = await getSurrogatesList(1, 20);
       if (!isAccountSessionCurrent(session)) return;
 
       let rawList: any[] = [];
@@ -159,10 +172,14 @@ export const createSurrogateSlice: StateCreator<
 
       const surrogates: Surrogate[] = rawList.map(mapApiSurrogate);
 
-      set({
+       const totalValue = res?.total ?? res?.meta?.total;
+       const total = totalValue == null ? null : Number(totalValue);
+       set({
         surrogates,
         isLoading: false,
         error: null,
+         hasMore: rawList.length >= 20 && (total == null || surrogates.length < total),
+        isLoadingMore: false,
       });
     } catch (err: any) {
       if (!isAccountSessionCurrent(session)) return;
@@ -174,6 +191,33 @@ export const createSurrogateSlice: StateCreator<
       });
 
       throw err;
+    }
+  },
+
+  async fetchMoreSurrogates() {
+    const session = captureAccountSession();
+    if (!session) return;
+    const state = get();
+    if (state.isLoadingMore || state.hasMore === false) return;
+    set({ isLoadingMore: true });
+    try {
+      const current = state.surrogates;
+      const page = Math.floor(current.length / 20) + 1;
+      const res: any = await getSurrogatesList(page, 20);
+      if (!isAccountSessionCurrent(session)) return;
+      const rawList = Array.isArray(res)
+        ? res
+        : res?.results ?? res?.data ?? res?.users ?? [];
+      const next = rawList.map(mapApiSurrogate);
+      set((currentState) => ({
+        surrogates: [...currentState.surrogates, ...next],
+        isLoadingMore: false,
+        hasMore: next.length >= 20,
+      }));
+    } catch (err: any) {
+      if (isAccountSessionCurrent(session)) {
+        set({ isLoadingMore: false });
+      }
     }
   },
 });

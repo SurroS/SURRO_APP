@@ -37,7 +37,7 @@ GoogleSignin.configure({
 export default function SignupScreen() {
   const router = useRouter();
   const { signupFormData, errors, passwordRules, updateField, validateForm } = useSignupForm();
-  const { register, googleLogin, isLoading } = useAuth();
+  const { register, googleLogin, isLoading, referralCode } = useAuth();
   const [googleLoading, setGoogleLoading] = useState(false);
 
   // Handle Google Sign-Up
@@ -58,6 +58,7 @@ export default function SignupScreen() {
       await googleLogin({
         idToken,
         role: signupFormData?.role,
+        referralCode: referralCode || signupFormData?.referralCode || undefined,
       });
 
       Toast.show({

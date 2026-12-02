@@ -219,7 +219,7 @@ const NotificationsScreen = () => {
               maxHeight={420}
             >
               <XStack justifyContent="space-between" alignItems="flex-start">
-                <Text fontWeight="700" fontSize={18} color="#1A1A1A" flex={1} mr={12}>
+            <Text fontWeight="700" fontSize={18} color="#1A1A1A" flex={1} marginRight={12}>
                   {viewingNotification?.title}
                 </Text>
                 <TouchableOpacity onPress={() => setViewingNotification(null)}>

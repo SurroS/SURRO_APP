@@ -170,7 +170,7 @@ export default function EditProfileModal({
                 maxLength={10}
                 onFocus={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
               />
-              <Text alignSelf="flex-end" fontSize={12} color={colors.textSecondary ?? "#666"} marginTop={4}>
+              <Text alignSelf="flex-end" fontSize={12} color={colors.secondaryGray} marginTop={4}>
                 {username.length}/10
               </Text>
               {usernameError ? (
@@ -209,10 +209,10 @@ export default function EditProfileModal({
               <Text color={colors.text} fontWeight="600" marginBottom={4}>
                 Socials
               </Text>
-              <Text fontSize={13} color={colors.textSecondary ?? "#555"} marginBottom={4} lineHeight={18}>
+              <Text fontSize={13} color={colors.secondaryGray} marginBottom={4} lineHeight={18}>
                 Your social profiles help us verify your identity. This information is kept private and will not be shared with anyone.
               </Text>
-              <Text fontSize={13} color={colors.textSecondary ?? "#555"} marginBottom={12} lineHeight={18}>
+              <Text fontSize={13} color={colors.secondaryGray} marginBottom={12} lineHeight={18}>
                 Please enter links to your social profiles (e.g. Facebook, Instagram).
               </Text>
               <YStack

@@ -88,7 +88,9 @@ const SubscriptionCard = ({ style }: { style?: any }) => {
             ) : (
               <>
                 <Text fontSize="$2" color="#666">
-                  Subscribe to unlock features
+                  {!loading && plans.length === 0
+                    ? "No subscription plans at the moment"
+                    : "Subscribe to unlock features"}
                 </Text>
                 {!loading && plans.length > 0 && (
                   <XStack gap={4} flexWrap="wrap" marginTop={2}>

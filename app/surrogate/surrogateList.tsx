@@ -88,7 +88,7 @@ const CardContent = ({ card }: { card: any }) => (
 type ViewMode = "all" | "matches" | "saved";
 
 export default function SurrogateList() {
-  const { surrogates, fetchSurrogates, fetchMatches, isLoading, setSurrogates, setLoading, clearSurrogates, savedIds, setSavedIds, addSavedId, removeSavedId } = useSurrogateStore();
+  const { surrogates, fetchSurrogates, fetchMoreSurrogates, fetchMatches, isLoading, setSurrogates, setLoading, clearSurrogates, savedIds, setSavedIds, addSavedId, removeSavedId } = useSurrogateStore();
   const { user } = useAuth();
   const { saveParentSurrogate, removeSavedSurrogate, fetchSavedSurrogates } = useParentProfile();
   const isParent = user?.role?.trim() === "INTENDED_PARENT";
@@ -244,6 +244,7 @@ export default function SurrogateList() {
       onViewProfile={handleViewProfile}
       onRefresh={handleRefresh}
       fetchItems={viewMode === "all" ? fetchSurrogates : isParent ? fetchMatches : fetchSurrogates}
+      onLoadMore={viewMode === "all" && !isParent ? fetchMoreSurrogates : undefined}
       role="SURROGATE"
       onSaveProfile={isParent ? handleSaveProfile : undefined}
       savedIds={savedIds}

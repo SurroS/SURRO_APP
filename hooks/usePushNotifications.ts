@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { registerPushToken } from "@/services/notificationApi";
 import { useAuthStore } from "@/store/auth";
+import { secureSet } from "@/utils/storage";
 
 let Device: { isDevice: boolean } | null = null;
 try {
@@ -23,6 +24,9 @@ export function usePushNotifications() {
     registerForPushNotificationsAsync().then((token) => {
       if (token) {
         setExpoPushToken(token);
+        secureSet("push_token", token).catch((err) =>
+          console.error("[PushNotifications] Failed to persist token:", err),
+        );
         registerPushToken(token, Platform.OS.toUpperCase() as "ANDROID" | "IOS").catch((err) =>
           console.error("[PushNotifications] Failed to register token:", err),
         );

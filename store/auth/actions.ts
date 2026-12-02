@@ -12,7 +12,9 @@ import {
   ResetPasswordRequest,
   User,
 } from "@/types/auth";
-import { secureDelete, secureSet } from "@/utils/storage";
+import { secureDelete, secureGet, secureSet } from "@/utils/storage";
+import { unregisterPushToken } from "@/services/notificationApi";
+import { clearPendingReferral } from "@/lib/referral";
 import {
   activateAccountSession,
   getActiveAccountId,
@@ -139,10 +141,14 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
       set({ isLoading: true, error: null });
 
       await authApi.signup(data);
+      // The referral code was submitted with this signup; don't reuse it.
+      await clearPendingReferral();
       set({
         isLoading: false,
         requiresOtp: true,
         tempEmail: credentials.email,
+        referralCode: null,
+        referralSource: null,
         error: null,
       });
           } catch (error: any) {
@@ -313,7 +319,7 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
                   const response = await publicPost("/auth/google", {
         idToken: googleAuth.idToken, // Correct field name
         role: googleAuth.role, // Optional, only needed during signup
-        referralCode: (googleAuth as any).referralCode || undefined,
+        referralCode: googleAuth.referralCode || get().referralCode || undefined,
       });
 
             if (!response) {
@@ -322,6 +328,8 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
       }
 
       const { user, accessToken, requiresOtp } = response;
+      await clearPendingReferral();
+      set({ referralCode: null, referralSource: null } as any);
 
             if (requiresOtp) {
         set({
@@ -382,7 +390,7 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
       const response = await publicPost("/auth/apple", {
         idToken: appleToken.identityToken,
         role: appleToken.role,
-        referralCode: appleToken.referralCode || undefined,
+        referralCode: appleToken.referralCode || get().referralCode || undefined,
       });
 
             if (!response) {
@@ -390,8 +398,10 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
       }
 
       const { user, accessToken, requiresOtp } = response;
+      await clearPendingReferral();
+      set({ referralCode: null, referralSource: null } as any);
 
-                  if (requiresOtp) {
+            if (requiresOtp) {
         set({
           isLoading: false,
           requiresOtp: true,
@@ -467,12 +477,25 @@ export const createAuthSlice: StateCreator<AuthStore> = (set, get) => ({
       sessionExpired: false,
     } as any);
 
+    const pushCleanup = (async () => {
+      try {
+        const pushToken = await secureGet("push_token");
+        if (pushToken) await unregisterPushToken(pushToken);
+      } catch (error) {
+        console.error("Failed to unregister push token:", error);
+      } finally {
+        await secureDelete("push_token");
+      }
+    })();
+
     const cleanup = import("@/services/accountCleanup")
       .then(({ clearAccountState }) => clearAccountState(accountId))
       .catch((error) => {
         console.error("Failed to clear account-scoped state:", error);
       });
     registerAccountCleanup(cleanup);
+    // Unregister while the auth token is still present.
+    await pushCleanup;
     await Promise.all([secureDelete("auth_token"), cleanup]);
   },
 

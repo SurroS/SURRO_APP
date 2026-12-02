@@ -94,7 +94,7 @@ export function useUnlock({
       setIsUnlocked(statusResult.unlocked);
 
       if (statusResult.unlockedBy) {
-        setUnlockedByOther(statusResult.unlockedBy !== user?.userId);
+        setUnlockedByOther(statusResult.unlockedBy !== user?.id);
       }
       if (statusResult.version != null) {
         setVersion(statusResult.version);

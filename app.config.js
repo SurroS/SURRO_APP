@@ -48,7 +48,7 @@ module.exports = {
       supportsTablet: true,
       bundleIdentifier: ACTIVE.bundleIdentifier,
       usesAppleSignIn: true,
-      associatedDomains: ['applinks:surro.app'],
+      associatedDomains: ['applinks:surro.app', 'applinks:surrosantara.com'],
       infoPlist: {
         NSAppTransportSecurity: {
           NSExceptionDomains: {
@@ -62,6 +62,18 @@ module.exports = {
     android: {
       package: ACTIVE.package,
       googleServicesFile: './google-services.json',
+      // Referral universal links: https://surrosantara.com/invite/<code>
+      intentFilters: [
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [
+            { scheme: 'https', host: 'surrosantara.com', pathPrefix: '/invite' },
+            { scheme: 'https', host: 'surro.app', pathPrefix: '/invite' },
+          ],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ],
       permissions: [
         'android.permission.USE_BIOMETRIC',
         'android.permission.USE_FINGERPRINT',

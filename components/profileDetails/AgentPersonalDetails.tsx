@@ -7,7 +7,7 @@ import DateInput from "@/components/DateInput";
 interface AgentPersonalFieldsProps {
   fullName?: string;
   lastName?: string;
-  country?: string;
+  country?: string | { name?: string; label?: string } | null;
   stateOfOrigin?: string;
   originStatesList?: string[];
   dob?: string;

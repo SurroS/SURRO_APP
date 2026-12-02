@@ -47,6 +47,6 @@ export const pushNotification = async (
       sound: true,
       ...(Platform.OS === "android" && { channelId: NOTIFICATION_CHANNEL }),
     },
-    trigger: { seconds: 1 },
+    trigger: null,
   });
 };

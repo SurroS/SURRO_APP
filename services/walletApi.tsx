@@ -9,6 +9,7 @@ import {
   UserId,
   BankAccount,
   AddBankAccountRequest,
+  WalletCurrency,
 } from "@/types/walletTypes";
 
 export const getWallet = async (): Promise<WalletResponse> => {
@@ -48,7 +49,7 @@ export const fundWallet = async (
   userId: UserId,
   amount: number,
   token?: string | null,
-  extra?: { description?: string; currency?: string },
+  extra?: { description?: string; currency?: WalletCurrency },
 ): Promise<{ balance: number }> => {
   const payload: WalletTransactionPayload = {
     userId,
@@ -69,7 +70,7 @@ export const debitWallet = async (
   userId: UserId,
   amount: number,
   token?: string | null,
-  extra?: { description?: string; currency?: string },
+  extra?: { description?: string; currency?: WalletCurrency },
 ): Promise<{ balance: number }> => {
   const payload: WalletTransactionPayload = {
     userId,

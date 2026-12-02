@@ -25,12 +25,15 @@ export interface Surrogate {
 export interface SurrogateListState {
   surrogates: Surrogate[];
   isLoading: boolean;
+  isLoadingMore: boolean;
+  hasMore: boolean;
   error: string | null;
 }
 
 // --- Surrogate List Actions ---
 export interface SurrogateListActions {
   fetchSurrogates: (showToast?: boolean) => Promise<void>;
+  fetchMoreSurrogates: () => Promise<void>;
   fetchMatches: () => Promise<void>;
   setSurrogates: (data: Surrogate[]) => void;
   setLoading: (val: boolean) => void;

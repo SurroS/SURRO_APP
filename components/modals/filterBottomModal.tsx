@@ -12,7 +12,7 @@ import { Button, YStack, XStack } from "tamagui";
 import { getAllCountries, getCachedCountries } from "@/utils/countries";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-type TabKey = "location" | "experience" | "genotype" | "bloodGroup" | "age" | "rating" | "specialization";
+type TabKey = "location" | "country" | "state" | "lga" | "experience" | "genotype" | "bloodGroup" | "age" | "rating" | "specialization";
 
 export type FilterParam = {
   type: TabKey;
@@ -86,12 +86,6 @@ export default function FilterModal({
     return list.filter((c) => c.name.toLowerCase().includes(countrySearch.toLowerCase()));
   }, [countries, countrySearch]);
 
-  const filteredStates = useMemo(() => {
-    const list = Array.isArray(availableStates) ? availableStates : [];
-    if (!stateSearch) return list;
-    return list.filter((s) => s.toLowerCase().includes(stateSearch.toLowerCase()));
-  }, [availableStates, stateSearch]);
-
   // Pre-compute country → states → lgas maps once from items
   const countryStatesMap = useMemo(() => {
     const map = new Map<string, Set<string>>();
@@ -119,6 +113,12 @@ export default function FilterModal({
     const states = countryStatesMap.countryStates.get(selectedCountry.toLowerCase());
     return states ? Array.from(states).sort() : [];
   }, [selectedCountry, countryStatesMap]);
+
+  const filteredStates = useMemo(() => {
+    const list = Array.isArray(availableStates) ? availableStates : [];
+    if (!stateSearch) return list;
+    return list.filter((s) => s.toLowerCase().includes(stateSearch.toLowerCase()));
+  }, [availableStates, stateSearch]);
 
   const availableLgas = useMemo(() => {
     if (!selectedState) return [];

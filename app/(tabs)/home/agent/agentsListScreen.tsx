@@ -298,6 +298,8 @@ export default function AgentList() {
         visible={showFilters}
         onClose={() => setShowFilters(false)}
         onApply={() => {}}
+        role="AGENT"
+        items={agents}
       />
     </SafeAreaView>
   );

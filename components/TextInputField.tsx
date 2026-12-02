@@ -1,6 +1,6 @@
 import React from "react";
 import { YStack, Text } from "tamagui";
-import { TextInput } from "react-native";
+import { TextInput, type TextInputProps } from "react-native";
 import  colors from "@/hooks/colors";
 
 type Props = {
@@ -9,6 +9,7 @@ type Props = {
   value: string;
   onChangeText: (val: string) => void;
   multiline?: boolean;
+  keyboardType?: TextInputProps["keyboardType"];
 };
 
 const TextInputField = ({
@@ -17,6 +18,7 @@ const TextInputField = ({
   value,
   onChangeText,
   multiline,
+  keyboardType,
 }: Props) => (
   <YStack gap="$2">
     <Text fontWeight="600" fontSize={13} color={colors.text}>
@@ -31,6 +33,7 @@ const TextInputField = ({
         padding: 12,
       }}
       multiline={multiline}
+      keyboardType={keyboardType}
       placeholder={placeholder}
       placeholderTextColor="#999999"
       value={value}

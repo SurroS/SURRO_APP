@@ -87,6 +87,25 @@ export default function SubscriptionScreen() {
 
   const monthlyPlan = plans.find((p) => p.interval === "MONTHLY");
 
+  if (!loading && plans.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={handleDone} style={styles.backButton}>
+            <Entypo name="chevron-left" size={24} color="#000" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Subscription Plans</Text>
+          <View style={styles.backButton} />
+        </View>
+        <SafeAreaView style={styles.safeContent}>
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>No subscription plans at the moment</Text>
+          </View>
+        </SafeAreaView>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -258,6 +277,8 @@ const styles = StyleSheet.create({
   activateButtonText: { fontSize: 17, fontWeight: "700", color: "#fff" },
   footerText: { fontSize: 12, color: "#aaa", textAlign: "center", lineHeight: 18, paddingHorizontal: 20 },
   successContainer: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  emptyContainer: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  emptyText: { fontSize: 16, color: "#666", textAlign: "center", fontWeight: "600" },
   successIconWrap: {
     width: 72, height: 72, borderRadius: 36, backgroundColor: "#4CAF50",
     justifyContent: "center", alignItems: "center", marginBottom: 20,

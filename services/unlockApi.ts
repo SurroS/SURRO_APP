@@ -30,6 +30,7 @@ export interface UnlockStatusResponse {
 }
 
 export interface UnlockTargetUser {
+  id: string;
   firstName: string;
   lastName: string;
   userName: string;

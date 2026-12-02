@@ -213,7 +213,6 @@ const FIELD_LABELS: Record<string, string> = {
   performance: "Performance",
   yearsOfTrying: "Years trying",
   languagesSpoken: "Languages spoken",
-  phone1: "Phone number",
   publicEmail: "Public email",
   languages: "Languages",
   city: "City",

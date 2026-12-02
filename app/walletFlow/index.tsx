@@ -189,7 +189,7 @@ const WalletScreen = () => {
                 amount={tx.amount}
                 type={tx.type}
                 status={tx.status}
-                gateway={tx.gateway}
+                gateway={tx.gateway as "STRIPE" | "PAYSTACK" | "FLUTTERWAVE" | "INTERSWITCH" | undefined}
               />
             ))}
           </ScrollView>

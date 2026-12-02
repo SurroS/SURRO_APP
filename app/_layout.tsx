@@ -22,6 +22,7 @@ import SessionGate from "@/components/SessionGate";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { activateAccountSession } from "@/services/accountSession";
+import { getPendingReferral } from "@/lib/referral";
 
 export default function RootLayout() {
   useAppActivity();
@@ -30,6 +31,16 @@ export default function RootLayout() {
   const loadNotificationPrefs = useNotificationPreferences((s) => s.load);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const userId = useAuthStore((s) => s.user?.id);
+  const setReferralInfo = useAuthStore((s) => s.setReferralInfo);
+
+  useEffect(() => {
+    if (isAuthenticated || useAuthStore.getState().referralCode) return;
+    getPendingReferral()
+      .then((code) => {
+        if (code) setReferralInfo("link", code);
+      })
+      .catch(() => undefined);
+  }, [isAuthenticated, setReferralInfo]);
 
   useEffect(() => {
     initSystemNotifications();

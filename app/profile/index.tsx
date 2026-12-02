@@ -137,8 +137,8 @@ export default function EditBioView() {
     useCallback(() => {
       setInitialFetchDone(false);
       if (Role === "SURROGATE") fetchSurrogate(true).finally(() => setInitialFetchDone(true));
-      else if (Role === "AGENT") fetchAgent(true).finally(() => setInitialFetchDone(true));
-      else fetchParent(true).finally(() => setInitialFetchDone(true));
+      else if (Role === "AGENT") fetchAgent().finally(() => setInitialFetchDone(true));
+      else fetchParent().finally(() => setInitialFetchDone(true));
     }, [Role, fetchSurrogate, fetchAgent, fetchParent])
   );
 
@@ -319,7 +319,7 @@ export default function EditBioView() {
   // -------------------------------
   // Render role-specific UI
   // -------------------------------
-  const getProfileImageSrc = (backendUrl: string | undefined) => {
+  const getProfileImageSrc = (backendUrl: string | null | undefined) => {
     const url = profileImage || backendUrl;
     return url ? { uri: url } : undefined;
   };

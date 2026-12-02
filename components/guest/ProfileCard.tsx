@@ -1,7 +1,7 @@
 // components/guest/ProfileCard.tsx
 import React from "react";
-import { View, Text } from "react-native";
-import { YStack, XStack, Image } from "tamagui";
+import { View } from "react-native";
+import { YStack, XStack, Image, Text } from "tamagui";
 import { MapPin, Calendar, AtSign } from "@tamagui/lucide-icons";
 import { useSurrogateProfile } from "@/hooks/profile/useSurrogateProfile";
 
@@ -25,7 +25,7 @@ const ProfileCard = () => {
       <YStack width={147} height={147} overflow="hidden" borderRadius={12}>
         {hasProfileImage ? (
           <Image
-            source={{ uri: surrogateProfile!.profilePicture }}
+            source={{ uri: surrogateProfile!.profilePicture ?? undefined }}
             width={"100%"}
             height={"100%"}
             resizeMode="cover"

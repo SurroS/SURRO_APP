@@ -33,7 +33,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const { formData, errors, updateField, validateForm } = useLoginForm();
   const { signupFormData } = useSignupForm();
-  const { login, googleLogin, devLogin, isLoading, setForceLogout } = useAuth();
+  const { login, googleLogin, devLogin, isLoading, setForceLogout, referralCode } = useAuth();
   const [googleLoading, setGoogleLoading] = useState(false);
 
   // Clear force-logout blocker when login screen mounts
@@ -61,6 +61,7 @@ export default function LoginScreen() {
       await googleLogin({
         idToken,
         role: signupFormData?.role,
+        referralCode: referralCode || undefined,
       });
 
       Toast.show({

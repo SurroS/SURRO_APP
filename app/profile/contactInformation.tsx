@@ -265,14 +265,14 @@ export default function ContactInformationScreen() {
             placeholder="Select a state"
             value={residenceState}
             options={statesList}
-            onSelect={handleSelectResidenceState}
+            onSelect={(item) => { void handleSelectResidenceState(String(item)); }}
           />
           <Dropdown
             label="LGA of Residence"
             placeholder="Select an LGA"
             value={lga}
             options={lgaList}
-            onSelect={setLga}
+            onSelect={(item) => setLga(String(item))}
           />
           <TextInputField
             label="Street address"
@@ -349,7 +349,7 @@ export default function ContactInformationScreen() {
             placeholder="Select relationship"
             value={relationship}
             options={["Spouse", "Parent", "Sibling", "Friend"]}
-            onSelect={setRelationship}
+            onSelect={(item) => setRelationship(String(item))}
           />
 
           <Button

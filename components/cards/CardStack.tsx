@@ -39,6 +39,7 @@ interface CardStackProps {
   onViewProfile: (card: any) => void;
   onRefresh: () => Promise<any>;
   fetchItems: (showToast?: boolean) => Promise<any>;
+  onLoadMore?: () => Promise<any>;
   role: "SURROGATE" | "AGENT";
   onSaveProfile?: (surrogateId: string) => void;
   savedIds?: Set<string>;
@@ -57,6 +58,7 @@ export default function CardStack({
   onViewProfile,
   onRefresh,
   fetchItems,
+  onLoadMore,
   role,
   onSaveProfile,
   savedIds,
@@ -131,6 +133,12 @@ export default function CardStack({
       setCardIndex(0);
     }
   }, [cardIndex, filteredItems.length]);
+
+  useEffect(() => {
+    if (onLoadMore && filteredItems.length > 0 && cardIndex >= filteredItems.length - 2) {
+      onLoadMore();
+    }
+  }, [cardIndex, filteredItems.length, onLoadMore]);
 
   const goToNextCard = useCallback(() => {
     setCardIndex((prev) => prev + 1);
@@ -413,7 +421,7 @@ export default function CardStack({
             return (
               <TouchableOpacity
                 key={tab.key}
-                onPress={() => onViewModeChange(tab.key)}
+                onPress={() => onViewModeChange(tab.key as "all" | "matches" | "saved")}
                 style={[
                   styles.togglePill,
                   viewMode === tab.key && styles.togglePillActive,

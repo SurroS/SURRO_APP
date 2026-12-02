@@ -60,15 +60,8 @@ export default function MedicalDetailsStep1() {
   useEffect(() => {
     if (!surrogateProfile && !medical) return;
 
-    // Check both medical object and root surrogateProfile for genotype/bloodGroup
-    const genotypeValue = 
-      medical?.genotype || 
-      surrogateProfile?.genotype || 
-      "";
-    const bloodGroupValue = 
-      medical?.bloodGroup || 
-      surrogateProfile?.bloodGroup || 
-      "";
+    const genotypeValue = medical?.genotype || "";
+    const bloodGroupValue = medical?.bloodGroup || "";
 
     if (genotypeValue) {
       setGenotype(genotypeValue);
@@ -80,18 +73,18 @@ export default function MedicalDetailsStep1() {
     if (medical) {
       const pregnantVal = medical.pregnant;
       setPregnancyExperience(
-        pregnantVal === true || pregnantVal === "Yes" || pregnantVal === "true"
+        pregnantVal === true
           ? "Yes"
-          : pregnantVal === false || pregnantVal === "No" || pregnantVal === "false"
+          : pregnantVal === false
             ? "No"
             : ""
       );
       setNumberOfChildren(medical.children ?? 0);
       const caesareanVal = medical.caesarean;
       setCeasareanSection(
-        caesareanVal === true || caesareanVal === "Yes" || caesareanVal === "true"
-          ? "Yes"
-          : caesareanVal === false || caesareanVal === "No" || caesareanVal === "false"
+          caesareanVal === true
+            ? "Yes"
+            : caesareanVal === false
             ? "No"
             : ""
       );

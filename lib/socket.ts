@@ -1,6 +1,14 @@
 import { io, Socket } from "socket.io-client";
+import Constants from "expo-constants";
 
-const SOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL || "https://dev.surrosantara.space";
+const API_FALLBACK = "https://surroserver-production.up.railway.app/api/v1";
+const configuredApiUrl =
+  (Constants.expoConfig?.extra as any)?.apiBaseUrl ||
+  process.env.EXPO_PUBLIC_API_URL ||
+  API_FALLBACK;
+const SOCKET_URL =
+  process.env.EXPO_PUBLIC_SOCKET_URL ||
+  configuredApiUrl.replace(/\/api\/v1\/?$/, "");
 
 let socket: Socket | null = null;
 

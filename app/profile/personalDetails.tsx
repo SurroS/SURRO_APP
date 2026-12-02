@@ -324,7 +324,6 @@ export default function PersonalInformationScreen() {
               <AgentPersonalFields
                 fullName={firstName}
                 lastName={lastName}
-                userName={userName}
                 country={country}
                 stateOfOrigin={stateOfOrigin}
                 originStatesList={originStatesList}
@@ -332,7 +331,6 @@ export default function PersonalInformationScreen() {
                 countries={countries}
                 setFirstName={setFirstName}
                 setLastName={setLastName}
-                setUserName={setUserName}
                 setCountry={handleSetCountry}
                 setStateOfOrigin={setStateOfOrigin}
                 setDob={setDob}

@@ -82,7 +82,7 @@ export default function AgentExperienceSection() {
             placeholder="Select years of experience"
             value={years}
             options={YEAR_OPTIONS}
-            onSelect={setYears}
+            onSelect={(item) => setYears(String(item))}
           />
 
           <NumberInputSelect
@@ -114,7 +114,7 @@ export default function AgentExperienceSection() {
             placeholder="Is compensation negotiable?"
             value={negotiable}
             options={NEGOTIABLE_OPTIONS}
-            onSelect={setNegotiable}
+            onSelect={(item) => setNegotiable(String(item))}
           />
 
           <Button backgroundColor="#0A043C" color="white" onPress={save} disabled={isSaving}>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -56,10 +56,6 @@ export default function SurrogateProfileScreen() {
 
   const isUnlocked = fromNetwork || unlockStatus;
 
-  // Load backend profile
-  useEffect(() => {
-    loadSurrogate();
-  }, [loadSurrogate]);
   useEffect(() => {
     if (user) {
       fetchBalance(user.id, token || null);
@@ -85,7 +81,7 @@ export default function SurrogateProfileScreen() {
     });
   };
 
-  const loadSurrogate = async () => {
+  const loadSurrogate = useCallback(async () => {
     if (!surrogateId) {
       console.warn("⚠ No surrogate ID provided");
       setSurrogate(null);
@@ -123,7 +119,12 @@ export default function SurrogateProfileScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [surrogateId]);
+
+  // Load backend profile after the loader has been initialized.
+  useEffect(() => {
+    loadSurrogate();
+  }, [loadSurrogate]);
 
   const handlePayment = async () => {
     if (isProcessing) return;
