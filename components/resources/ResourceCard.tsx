@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Pressable } from "react-native";
 import { XStack, YStack, Text, Image, View } from "tamagui";
 import { Bookmark, Download } from "@tamagui/lucide-icons";
 import YoutubePlayer from "react-native-youtube-iframe";
@@ -15,6 +16,7 @@ type ResourceCardProps = {
   videoId?: string; // For YouTube
   sourceUrl?: string; // For PDFs or links
   onBookmark?: () => void;
+  bookmarkDisabled?: boolean;
 };
 
 const ResourceCard = ({
@@ -28,11 +30,11 @@ const ResourceCard = ({
   videoId,
   sourceUrl,
   onBookmark,
+  bookmarkDisabled = false,
 }: ResourceCardProps) => {
   const [playing, setPlaying] = useState(false);
 
-  // ✅ Open PDFs inside the app
-  const handleOpenPDF = () => {
+  const handleOpenSource = () => {
     if (sourceUrl) {
       router.push({
         pathname: "/resources/documentViewer",
@@ -60,7 +62,7 @@ const ResourceCard = ({
             videoId={videoId}
             play={playing}
             onChangeState={(state: any) => {
-              if (state === "ended") setPlaying(false);
+              setPlaying(state === "playing" || state === "buffering");
             }}
           />
         ) : type === "pdf" ? (
@@ -68,7 +70,7 @@ const ResourceCard = ({
             alignItems="center"
             justifyContent="center"
             flex={1}
-            onPress={handleOpenPDF}
+             onPress={handleOpenSource}
           >
             <Text fontSize={50}>📄</Text>
             <Text color="#666" fontSize={13}>
@@ -76,12 +78,21 @@ const ResourceCard = ({
             </Text>
           </YStack>
         ) : (
-          <Image
-            source={{ uri: thumbnail }}
-            width="100%"
-            height="100%"
-            resizeMode="cover"
-          />
+          <Pressable onPress={handleOpenSource} style={{ flex: 1 }}>
+            {thumbnail ? (
+              <Image
+                source={{ uri: thumbnail }}
+                width="100%"
+                height="100%"
+                resizeMode="cover"
+              />
+            ) : (
+              <YStack flex={1} alignItems="center" justifyContent="center">
+                <Text fontSize={42}>📖</Text>
+                <Text color="#666" fontSize={13}>Tap to open</Text>
+              </YStack>
+            )}
+          </Pressable>
         )}
       </View>
 
@@ -107,14 +118,15 @@ const ResourceCard = ({
           </Text>
 
           <XStack gap="$3">
-            <Bookmark
-              size={18}
-              color={bookmarked ? "#0A043C" : "#AAA"}
-              fill={bookmarked ? "#0A043C" : "#f8f7f7ff"}
-              onPress={onBookmark}
-            />
+             <Bookmark
+               size={18}
+               color={bookmarked ? "#0A043C" : "#AAA"}
+               fill={bookmarked ? "#0A043C" : "#f8f7f7ff"}
+               onPress={bookmarkDisabled ? undefined : onBookmark}
+               opacity={bookmarkDisabled ? 0.5 : 1}
+             />
             {type === "pdf" && (
-              <Download size={18} color="#AAA" onPress={handleOpenPDF} />
+               <Download size={18} color="#AAA" onPress={handleOpenSource} />
             )}
           </XStack>
         </XStack>

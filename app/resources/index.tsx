@@ -146,6 +146,7 @@ export default function ResourceCentre() {
                 {...item}
                 onBookmark={() => toggleBookmark(item.id)}
                 bookmarked={selectedIds.has(item.id)}
+                bookmarkDisabled={bookmarking === item.id}
               />
             ))}
 
